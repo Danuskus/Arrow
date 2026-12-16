@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!--
+        Base application theme, dependent on API level. This theme is replaced
+        by AppBaseTheme from res/values-vXX/styles.xml on newer devices.
+
+    -->
+    <style name="AppBaseTheme" parent="Theme.MaterialComponents.NoActionBar">
+        <!--
+            Theme customizations available in newer API levels can go in
+            res/values-vXX/styles.xml, while customizations related to
+            backward-compatibility can go here.
+        -->
+    </style>
+
+    <style name="AppTheme" parent="AppBaseTheme">
+        <item name="android:colorControlNormal">@color/ar_text</item>
+        <item name="android:colorControlHighlight">@color/ar_highlight</item>
+        <item name="android:colorControlActivated">@color/profileAccent</item>
+        <item name="android:colorAccent">@color/profileAccent</item>
+        <item name="android:colorButtonNormal">@color/ar_plum</item>
+        <item name="android:textColorPrimary">@color/ar_text</item>
+        <item name="android:textColorSecondary">@color/ar_muted</item>
+        <item name="android:textColorHint">@color/ar_muted</item>
+        <item name="android:colorBackground">@color/ar_background</item>
+        <item name="android:colorPrimary">@color/ar_plum</item>
+        <item name="alertDialogTheme">@style/ArrowCompatAlert</item>
+        <item name="android:alertDialogTheme">@style/ArrowAlert</item>
+        <item name="colorControlNormal">@color/ar_text</item>
+        <item name="colorControlHighlight">@color/ar_highlight</item>
+        <item name="colorControlActivated">@color/profileAccent</item>
+        <item name="colorAccent">@color/profileAccent</item>
+        <item name="colorButtonNormal">@color/ar_plum</item>
+        <item name="colorPrimary">@color/profileAccent</item>
+        <item name="colorOnPrimary">@color/ar_surface</item>
+        <item name="colorSecondary">@color/ar_muted</item>
+        <item name="colorOnSecondary">@color/ar_surface</item>
+        <item name="colorSurface">@color/ar_surface</item>
+        <item name="colorOnSurface">@color/ar_text</item>
+        <item name="colorOnBackground">@color/ar_text</item>
+        <item name="colorPrimaryVariant">@color/ar_selected</item>
+        <item name="android:windowBackground">@color/ar_background</item>
+        <item name="android:statusBarColor">@color/ar_background</item>
+        <item name="android:navigationBarColor">@color/ar_background</item>
+    </style>
+
+    <style name="SettingsTheme" parent="AppTheme" />
+
+    <style name="ArrowEditorTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:colorControlNormal">@color/ar_text</item>
+        <item name="android:colorControlHighlight">@color/ar_highlight</item>
+        <item name="android:colorControlActivated">@color/profileAccent</item>
+        <item name="android:colorAccent">@color/profileAccent</item>
+        <item name="android:colorButtonNormal">@color/ar_plum</item>
+        <item name="android:textColorPrimary">@color/ar_text</item>
+        <item name="android:textColorSecondary">@color/ar_muted</item>
+        <item name="android:textColorHint">@color/ar_muted</item>
+        <item name="android:colorBackground">@color/ar_background</item>
+        <item name="android:colorPrimary">@color/ar_plum</item>
+        <item name="android:alertDialogTheme">@style/ArrowAlert</item>
+        <item name="android:windowBackground">@color/ar_background</item>
+        <item name="android:statusBarColor">@color/ar_background</item>
+        <item name="android:navigationBarColor">@color/ar_background</item>
+    </style>
+    <style name="ArrowOverlay" parent="ArrowEditorTheme">
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+    </style>
+
+    <style name="StreamBaseTheme" parent="AppBaseTheme">
+        <!-- Transparent streaming background to avoid extra overdraw -->
+        <item name="android:windowBackground">@android:color/transparent</item>
+    </style>
+
+    <!-- Stream activity theme -->
+    <style name="StreamTheme" parent="StreamBaseTheme">
+        <!-- All customizations that are NOT specific to a particular API-level can go here. -->
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:colorControlNormal">@color/ar_text</item>
+        <item name="android:colorControlHighlight">@color/ar_highlight</item>
+        <item name="android:colorControlActivated">@color/profileAccent</item>
+        <item name="android:colorAccent">@color/profileAccent</item>
+        <item name="android:colorButtonNormal">@color/ar_plum</item>
+        <item name="android:textColorPrimary">@color/ar_text</item>
+        <item name="android:textColorSecondary">@color/ar_muted</item>
+        <item name="android:textColorHint">@color/ar_muted</item>
+        <item name="android:colorBackground">@color/ar_background</item>
+        <item name="android:colorPrimary">@color/ar_plum</item>
+        <item name="alertDialogTheme">@style/ArrowCompatAlert</item>
+        <item name="android:alertDialogTheme">@style/ArrowAlert</item>
+        <item name="colorControlNormal">@color/ar_text</item>
+        <item name="colorControlHighlight">@color/ar_highlight</item>
+        <item name="colorControlActivated">@color/profileAccent</item>
+        <item name="colorAccent">@color/profileAccent</item>
+        <item name="colorButtonNormal">@color/ar_plum</item>
+        <item name="colorPrimary">@color/profileAccent</item>
+        <item name="colorOnPrimary">@color/ar_surface</item>
+        <item name="colorSecondary">@color/ar_muted</item>
+        <item name="colorOnSecondary">@color/ar_surface</item>
+        <item name="colorSurface">@color/ar_surface</item>
+        <item name="colorOnSurface">@color/ar_text</item>
+        <item name="colorOnBackground">@color/ar_text</item>
+        <item name="colorPrimaryVariant">@color/ar_selected</item>
+    </style>
+
+    <style name="ExternalDisplayControllerTheme" parent="AppTheme">
+        <item name="android:statusBarColor">@android:color/black</item>
+        <item name="android:navigationBarColor">@android:color/black</item>
+        <item name="android:colorBackground">@android:color/black</item>
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+
+    <declare-styleable name="ApertureViewGroup">
+        <attr name="aperture_color1" format="color" />
+        <attr name="aperture_color2" format="color" />
+        <attr name="aperture_border_width" format="dimension" />
+        <attr name="aperture_border_angle" format="dimension" />
+        <attr name="aperture_duration" format="integer" />
+        <attr name="aperture_middle_color" format="color" />
+    </declare-styleable>
+
+</resources>

@@ -1,0 +1,8 @@
+{
+  "source": "https://android.googlesource.com/platform/prebuilts/androidx/internal/+/f60e7f4dda25aedb3193424039d75da92b96cc67/androidx/window/extensions/extensions/1.4.0/extensions-1.4.0.aar?format=TEXT",
+  "upstream_commit": "f60e7f4dda25aedb3193424039d75da92b96cc67",
+  "aar_sha256": "8e87e515ed25f2d267299dea25aae8358a42b62288083efedee2c48b9425de5b",
+  "jar_sha256": "60b3b5d7d83261302998aa69e4fb48b4df2b5e14a21f68f66e2ab1f988c68d37",
+  "license": "Apache-2.0",
+  "purpose": "Test-only OEM extension types for mocking WindowAreaInfo. Not packaged in the APK."
+}

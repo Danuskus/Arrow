@@ -1,0 +1,66 @@
+# built application files
+*.apk
+*.ap_
+*.aab
+output.json
+output-metadata.json
+out/
+baselineProfiles/
+
+# files for the dex VM
+*.dex
+
+# Java class files
+*.class
+
+# generated files
+bin/
+gen/
+
+# Local configuration file (sdk path, etc)
+local.properties
+
+# Windows thumbnail db
+Thumbs.db
+
+# OSX files
+.DS_Store
+
+# Eclipse project files
+.classpath
+.project
+
+# Android Studio
+.idea
+#.idea/workspace.xml - remove # and delete .idea if it better suit your needs.
+.gradle
+build/
+*.iml
+
+# Compiled JNI libraries folder
+**/jniLibs
+app/.externalNativeBuild/
+
+# NDK stuff
+.cxx/
+/signing/
+
+# Keep local signing and distribution assets out of a future public fork.
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.aab
+*.apk
+/verification/
+/arrow-changes.patch
+/SOURCE-REVISIONS.json
+
+# Private build settings and local exports
+/signing.properties
+*.jceks
+*.pem
+*.key
+.env
+.env.*
+/release-artifacts/

@@ -1,0 +1,11 @@
+{
+  "version": "1.0.0",
+  "checks": [
+    {"id":"01","title":"Update without uninstalling","steps":["Install 1.0.0 over your current Arrow. Stop if Android asks to uninstall or reports a conflict.","Open Settings → About. Return to your PC list and check your usual PC."],"expect":"Arrow shows 1.0.0. Your PC is still paired and your saved controls are available."},
+    {"id":"02","title":"Check the release interface","steps":["On the release APK, open Settings → Diagnostics. Look for Report an issue.","Return to the PC list and replay the tutorial from Help. Skip it."],"expect":"Diagnostics has the issue link and no tester checklist. The tutorial closes cleanly and leaves your controls unchanged."},
+    {"id":"03","title":"Connect on home Wi-Fi","steps":["Note the current Local network only setting under Connection, then turn it on.","Start Desktop from your discovered PC or its private IP. Open the keyboard, type in an empty document and try the monitor switch if available."],"expect":"Video and input work. Switching displays on a supported host keeps the connection alive."},
+    {"id":"04","title":"Play a game","steps":["Play for a few minutes with your saved layout. Move a stick while holding a cover button or a second touch control.","Release both. If you have a physical controller nearby, try that too."],"expect":"Sound stays clear, both inputs work together and no input remains held."},
+    {"id":"05","title":"Recover from an interruption","steps":["In a safe spot, hold a movement control and open the stream menu. Lift your finger and return.","Choose Disconnect. Reconnect to the same app. Restore your previous Local network only setting after disconnecting."],"expect":"Movement stops. Disconnect leaves the PC app running. Video, audio and input return without a new PIN."},
+    {"id":"06","title":"Try a fresh installation","optional":true,"steps":["Skip this if you have no spare compatible Android device or separate Android user. Keep your current Arrow installation intact.","On that separate installation, try the first-run tutorial, pair using a new PIN and start Desktop. Check input permissions on the PC before disconnecting."],"expect":"The tour is skippable, a new pairing works, and your original device stays paired."}
+  ]
+}

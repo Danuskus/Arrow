@@ -1,0 +1,28 @@
+<resources>
+    <string name="ar_new_button">Add button</string>
+    <string name="ar_edit_button">Edit button</string>
+    <string name="ar_apply">Apply</string>
+    <string name="ar_input">Input</string>
+    <string name="ar_key_example">Key or shortcut, e.g. Shift or Ctrl+M</string>
+    <string name="ar_use_saved">Copy a saved shortcut</string>
+    <string name="ar_behavior">Behavior</string>
+    <string name="ar_face">Button face</string>
+    <string name="ar_caption">Label (optional)</string>
+    <string name="ar_text">Text</string>
+    <string name="ar_shape">Shape</string>
+    <string name="ar_hide_button">Hide</string>
+    <string name="ar_remove_button">Remove</string>
+    <string name="ar_equal_size">Circles and squares need equal width and height.</string>
+    <string name="ar_no_pads">All eight cover pads are in use. Select one and tap Assign to change it.</string>
+    <string name="ar_no_buttons">This layout already has 16 custom buttons. Select one and tap Assign to change it.</string>
+    <string name="ar_fit_tip">Drag your new button into place or tap Fit pads to arrange all visible pads.</string>
+    <string-array name="ar_sources"><item>Controller</item><item>Keyboard</item></string-array>
+    <string-array name="ar_modes"><item>Tap</item><item>Hold</item><item>Toggle</item></string-array>
+    <string-array name="ar_mode_help">
+        <item>Send one short press each time you touch the button.</item>
+        <item>Keep the input pressed until you lift or slide off.</item>
+        <item>Tap to stay pressed. Tap again to release. Opening the menu clears toggles.</item>
+    </string-array>
+    <string-array name="ar_shapes"><item>Circle</item><item>Rounded</item><item>Square</item></string-array>
+    <string-array name="ar_symbols"><item>Bolt</item><item>Star</item><item>Diamond</item><item>Flag</item><item>Target</item><item>Layers</item><item>Map</item><item>Heart</item><item>Timer</item><item>Escape</item><item>Swap</item><item>Keys</item></string-array>
+</resources>

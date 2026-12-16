@@ -1,0 +1,5 @@
+<resources>
+    <string name="arrow_checklist">Release checklist</string>
+    <string name="arrow_checklist_hint">Step-by-step testing form for this build. Copy your feedback when ready.</string>
+    <string name="ar_diagnostics_hint">Release checklist, stats and logs</string>
+</resources>

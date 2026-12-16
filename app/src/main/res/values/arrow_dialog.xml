@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Platform alerts can inflate a MaterialButton through an AppCompat activity.
+         Specify both the text and the background to avoid the filled button's dark
+         label being drawn directly on the dark, borderless dialog surface. -->
+    <style name="ArrowAlert" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/ar_dialog</item>
+        <item name="android:colorAccent">@color/profileAccent</item>
+        <item name="android:colorBackground">@color/ar_surface</item>
+        <item name="android:textColorPrimary">@color/ar_text</item>
+        <item name="android:textColorSecondary">@color/ar_muted</item>
+        <item name="android:buttonBarButtonStyle">@style/ArrowDialogAction</item>
+        <item name="android:buttonBarPositiveButtonStyle">@style/ArrowDialogAction.Primary</item>
+        <item name="android:buttonBarNegativeButtonStyle">@style/ArrowDialogAction</item>
+        <item name="android:buttonBarNeutralButtonStyle">@style/ArrowDialogAction</item>
+    </style>
+
+    <style name="ArrowCompatAlert" parent="ThemeOverlay.AppCompat.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/ar_dialog</item>
+        <item name="android:colorBackground">@color/ar_surface</item>
+        <item name="android:textColorPrimary">@color/ar_text</item>
+        <item name="android:textColorSecondary">@color/ar_muted</item>
+        <item name="buttonBarButtonStyle">@style/ArrowDialogAction</item>
+        <item name="buttonBarPositiveButtonStyle">@style/ArrowDialogAction.Primary</item>
+        <item name="buttonBarNegativeButtonStyle">@style/ArrowDialogAction</item>
+        <item name="buttonBarNeutralButtonStyle">@style/ArrowDialogAction</item>
+    </style>
+
+    <style name="ArrowDialogAction" parent="@android:style/Widget.Material.Button.Borderless">
+        <item name="android:background">@drawable/ar_dialog_action</item>
+        <item name="android:backgroundTint">@null</item>
+        <item name="backgroundTint">@null</item>
+        <item name="android:textColor">@color/ar_dialog_text</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="textAllCaps">false</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:minWidth">72dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+    <style name="ArrowDialogAction.Primary">
+        <item name="android:textColor">@color/ar_dialog_primary_text</item>
+    </style>
+</resources>

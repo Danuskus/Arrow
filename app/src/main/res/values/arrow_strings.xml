@@ -1,0 +1,20 @@
+<resources>
+    <string name="arrow_upstream_title">Artemis project</string>
+    <string name="arrow_upstream_summary">Arrow is based on Artemis 20.2.6. View upstream releases and credits.</string>
+    <string name="arrow_move_controls">Drag to move. Hold to collapse. Tap to reset position.</string>
+    <string name="arrow_expand_controls">Tap to expand quick controls. Drag to move.</string>
+    <string name="arrow_toolbar_help">Hold the six dots to collapse the strip. Tap the dimmed dots to reopen it. Drag the dots to move the controls. Swipe the buttons sideways to see more.</string>
+    <string name="arrow_monitor_number">Monitor %1$d</string>
+    <string name="arrow_open_menu">Open stream menu</string>
+    <item name="arrow_button_hint" type="id" />
+    <item name="arrow_control_handle" type="id" />
+    <item name="arrow_menu" type="id" />
+    <item name="arrow_keyboard" type="id" />
+    <string name="arrow_configure">Customize quick controls</string>
+    <string name="arrow_permission_help">On your PC, open Apollo → PIN → Device Management. Edit this client and enable Launch Apps, Mouse Input, Keyboard Input, Touch Input and Controller Input, then save and retry.</string>
+    <item name="arrow_settings" type="id" />
+    <item name="arrow_zoom" type="id" />
+    <item name="arrow_cover" type="id" />
+    <item name="arrow_gamepad" type="id" />
+    <item name="arrow_profiles" type="id" />
+</resources>

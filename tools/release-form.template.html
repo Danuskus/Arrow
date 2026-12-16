@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Arrow @@VERSION@@ • Release checklist</title>
+<style>
+:root{color-scheme:dark;--ink:#f5edf3;--pink:#f29abb;--dim:#cba6d9;--tile:#3a1b37;--bg:#120d12;--surface:#251421}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font:16px/1.48 system-ui,sans-serif;color:var(--ink)}
+main{max-width:720px;margin:auto;padding:clamp(14px,4vw,30px)}
+header,.row{display:flex;gap:10px;align-items:center;justify-content:space-between}
+header{padding-bottom:18px}header b{display:flex;align-items:center;gap:8px;font-size:19px}
+svg{color:var(--pink);width:24px}
+h1{font-size:clamp(22px,5vw,30px);line-height:1.2;margin:8px 0 16px;letter-spacing:-.02em}
+.eyebrow{font-size:13px;font-weight:650;color:var(--pink);letter-spacing:.06em;text-transform:uppercase}
+ol{margin:0 0 18px;padding-left:24px}li{padding-left:4px;margin:.65em 0}li::marker,.expected b{color:var(--pink);font-weight:650}
+.expected{padding:16px;background:var(--tile);border-radius:15px;margin:0 0 18px}
+.expected b{display:block;font-size:14px;margin-bottom:4px}
+button,select,input,textarea{font:inherit;color:inherit;background:var(--surface);border-radius:12px;border:1px solid #593452}
+button,select{min-height:46px;cursor:pointer;padding:8px 14px;font-size:15px;font-weight:600}
+button:hover{border-color:var(--pink)}button:disabled{opacity:.4;cursor:default}
+button:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--dim);outline-offset:2px}
+button[aria-pressed=true],.primary{background:var(--pink);color:var(--surface);border-color:var(--pink)}
+.row>*{flex:1;min-width:0}
+#jumps{width:100%;overflow:hidden;text-overflow:ellipsis;margin:0 0 20px}
+label,footer,#message,p{display:block;color:var(--dim);font-size:14px;margin:14px 0 6px}
+textarea,input{width:100%;padding:12px;resize:vertical;display:block}
+#notes{min-height:80px}#nav{margin-top:12px}
+progress{display:block;width:100%;height:5px;border:0;appearance:none;overflow:hidden;border-radius:6px;margin:0 0 18px;background:var(--tile);accent-color:var(--pink)}
+progress::-webkit-progress-bar{background:var(--tile)}progress::-webkit-progress-value{background:var(--pink)}
+#report{font:14px/1.65 system-ui,sans-serif;margin:12px 0}#reset{color:#ff858f;border:0;background:none;padding-left:0}
+#message{margin:8px 0;min-height:1.5em;color:var(--pink)}
+[hidden]{display:none!important}
+@media(max-width:370px){button{padding:8px}header b{font-size:17px}.row{gap:6px}}
+</style>
+<main>
+<header><b><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M3 18L16 5H9V2H22V15H19V8L6 21ZM2 12H7V17H2Z"/></svg> Arrow @@VERSION@@</b><button id="results">Results</button></header>
+<progress id="progress" aria-label="Checks answered"></progress>
+<select id="jumps" aria-label="Jump to a check"></select>
+<section id="step">
+<div id="number" class="eyebrow"></div>
+<h1 id="title" tabindex="-1"></h1>
+<ol id="steps"></ol>
+<div class="expected"><b>Expected</b><span id="expect"></span></div>
+<div id="choices" class="row" role="group" aria-label="Result">
+<button>Pass</button><button>Issue</button><button>Skip</button>
+</div>
+<label for="notes">Notes · What happened? (optional)</label>
+<textarea id="notes" maxlength="1000" rows="2" placeholder="Include the step and anything unexpected."></textarea>
+<div id="nav" class="row"><button id="prev">Previous</button><button id="next" class="primary">Next</button></div>
+</section>
+<section id="summary" hidden>
+<div class="eyebrow">Release checklist</div>
+<h1>Arrow @@VERSION@@ results</h1>
+<p id="counts"></p>
+<label for="device">Phone and Android version (optional)</label>
+<input id="device" maxlength="120" placeholder="Galaxy Z Fold7 · Android 17">
+<label for="observations">Anything else? (optional)</label>
+<textarea id="observations" maxlength="1000" rows="2" placeholder="Leave blank if the checks covered everything."></textarea>
+<label for="report">Preview your report</label>
+<textarea id="report" rows="12" readonly></textarea>
+<div class="row"><button class="primary" id="copy">Copy results</button><button id="save">Save text</button></div>
+<div id="message" role="status" aria-live="polite"></div>
+<button id="reset">Clear this report</button>
+</section>
+<footer id="storage">Saved in this browser. The in-app checklist is separate. Nothing is sent automatically.</footer>
+<noscript>Enable JavaScript in your browser or use Settings → Diagnostics → Release checklist inside Arrow.</noscript>
+</main>
+<script>
+'use strict';
+const form=@@FORM@@;
+const checks=form.checks, n=checks.length, key='arrow-release-'+form.version;
+const $=id=>document.getElementById(id);
+const fresh=()=>({i:0,device:'',observations:'',items:checks.map(()=>({result:'Pending',notes:''}))});
+let state=fresh();
+try{
+  const saved=JSON.parse(localStorage.getItem(key));
+  if(saved && saved.items.length===n && saved.i>=0 && saved.i<=n) state=saved;
+}catch{}
+function persist(){
+  try{localStorage.setItem(key,JSON.stringify(state))}
+  catch{$('storage').textContent='Browser storage is unavailable. Copy or save your results before closing.'}
+}
+function count(word){return state.items.filter(it=>it.result===word).length}
+function refresh(){
+  $('progress').max=n;
+  $('progress').value=n-count('Pending');
+  $('jumps').replaceChildren();
+  checks.forEach((c,i)=>$('jumps').add(new Option(c.id+'  '+c.title+'  ·  '+state.items[i].result,i)));
+  $('jumps').add(new Option('Review results',n));
+  $('jumps').value=state.i;
+  $('results').textContent=state.i===n?'Back to checks':'Results';
+  if(state.i<n) for(const button of $('choices').children)
+    button.setAttribute('aria-pressed',button.textContent===state.items[state.i].result);
+  persist();
+}
+function report(){
+  $('message').textContent='Copy results and paste them into your message, or save a text file.';
+  const issues=count('Issue');
+  const counts=[count('Pass')+' passed',issues+(issues===1?' issue':' issues'),count('Skip')+' skipped',count('Pending')+' pending'].join(' · ');
+  $('counts').textContent=counts;
+  const lines=['ARROW '+form.version+'  |  TEST RESULTS'];
+  if(state.device.trim()) lines.push(state.device.trim());
+  lines.push(counts,'');
+  checks.forEach((c,i)=>{
+    const it=state.items[i];
+    lines.push(c.id+'  '+c.title+' · '+it.result);
+    if(it.notes.trim()) lines.push('  '+it.notes.trim());
+  });
+  const extra=(state.observations||'').trim();
+  if(extra) lines.push('', 'Unexpected observations', extra);
+  $('report').value=lines.join('\n');
+}
+function show(index){
+  state.i=Math.max(0,Math.min(n,index));
+  refresh();
+  $('summary').hidden=state.i<n;
+  $('step').hidden=state.i===n;
+  $('message').textContent='';
+  if(state.i<n){
+    const item=checks[state.i];
+    $('number').textContent='Check '+(state.i+1)+' / '+n+(item.optional?'   ·   Optional':'');
+    $('title').textContent=item.title;
+    $('steps').replaceChildren();
+    for(const step of item.steps){
+      const li=document.createElement('li');li.textContent=step;$('steps').append(li);
+    }
+    $('expect').textContent=item.expect;
+    $('notes').value=state.items[state.i].notes;
+    $('prev').disabled=state.i===0;
+    $('next').textContent=state.i===n-1?'See results':'Next';
+  }else{$('device').value=state.device;$('observations').value=state.observations||'';report()}
+  window.scrollTo(0,0);
+}
+for(const button of $('choices').children) button.onclick=()=>{
+  state.items[state.i].result=button.textContent;refresh();
+};
+$('jumps').onchange=()=>show(Number($('jumps').value));
+$('notes').oninput=()=>{state.items[state.i].notes=$('notes').value;persist()};
+$('observations').oninput=()=>{state.observations=$('observations').value;persist();report()};
+$('device').oninput=()=>{state.device=$('device').value;persist();report()};
+$('prev').onclick=()=>show(state.i-1);
+$('next').onclick=()=>show(state.i+1);
+$('results').onclick=()=>show(state.i===n?Math.max(0,state.items.findIndex(it=>it.result==='Pending')):n);
+$('copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText($('report').value);$('message').textContent='Results copied. Paste them into your message.'}
+  catch{$('report').focus();$('report').select();$('message').textContent='Use Copy on the selected report, or save it as text.'}
+};
+$('save').onclick=()=>{
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([$('report').value],{type:'text/plain;charset=utf-8'}));
+  link.download='Arrow-'+form.version+'-results.txt';link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),5000);
+};
+$('reset').onclick=()=>{
+  if(confirm('Clear all answers, notes and observations for Arrow '+form.version+' in this browser?')){state=fresh();show(0)}
+};
+show(state.i);
+</script>
+</html>

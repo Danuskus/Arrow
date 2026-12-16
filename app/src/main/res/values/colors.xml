@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ar_background">#120D12</color>
+    <color name="ar_surface">#251421</color>
+    <color name="ar_plum">#3A1B37</color>
+    <color name="ar_selected">#65305A</color>
+    <color name="profileAccent">#F29ABB</color>
+    <color name="ar_muted">#CBA6D9</color>
+    <color name="ar_text">#F5EDF3</color>
+    <color name="ar_highlight">#44F29ABB</color>
+</resources>

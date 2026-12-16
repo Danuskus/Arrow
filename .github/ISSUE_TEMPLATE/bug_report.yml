@@ -1,0 +1,55 @@
+name: Bug report
+description: Report a reproducible problem in Arrow.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Remove PINs, addresses, usernames and private screen content. Include only relevant redacted log lines.
+  - type: input
+    id: version
+    attributes:
+      label: Arrow version
+      description: Find this under Settings → About.
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Phone model and Android version
+      placeholder: Galaxy Z Fold7, Android 17
+    validations:
+      required: true
+  - type: input
+    id: host
+    attributes:
+      label: Host software, version and PC operating system
+      description: Leave blank if this happens before connecting.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where does it happen?
+      options:
+        - Setup or pairing
+        - Stream, sound or reconnect
+        - Gamepad or keyboard
+        - Cover screen or folding
+        - Toolbar or monitor switching
+        - Profiles or settings
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it?
+      description: Include which screen, orientation and input method you used.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened, and what did you expect?
+      description: Include error text and how often it happens. Mention a previous working version if known.
+    validations:
+      required: true

@@ -1,0 +1,2 @@
+The libopus archives come from https://github.com/cgutman/moonlight-mobile-deps (AppVeyor CI).
+Arrow builds OpenSSL locally. See openssl/README.md and build-openssl.sh.
