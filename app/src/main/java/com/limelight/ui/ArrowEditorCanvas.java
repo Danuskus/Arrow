@@ -41,9 +41,23 @@ final class ArrowEditorCanvas extends View {
     }
     /** Scale and position of the panel, shared with Try mode so controls stay where they were. */
     static float[] fit(int w,int h,ArrowBoard board,float dp){
-        float scale=Math.max(.001f,Math.min((w-12*dp)/board.w,(h-12*dp)/board.h));
-        return new float[]{scale,(w-scale*board.w)/2,(h-scale*board.h)/2};
+        RectF view=board.view();
+        float scale=Math.max(.001f,Math.min((w-12*dp)/view.width(),(h-12*dp)/view.height()));
+        return new float[]{scale,(w-scale*view.width())/2-scale*view.left,(h-scale*view.height())/2-scale*view.top};
     }
+    /** Which corner a touch takes hold of, the body of the picture, or -2 beside it. */
+    private int grab(float x,float y){
+        RectF b=board.pictureBox();
+        // Corners stay large enough for a finger without covering a small picture.
+        float near=24*dp/scale,inside=Math.min(near,Math.min(b.width(),b.height())/3);
+        for(int corner=0;corner<4;corner++){
+            boolean left=(corner&ArrowPicture.LEFT)!=0,top=(corner&ArrowPicture.TOP)!=0;
+            float dx=left?x-b.left:b.right-x,dy=top?y-b.top:b.bottom-y;
+            if(dx>=-near && dx<=inside && dy>=-near && dy<=inside)return corner;
+        }
+        return b.contains(x,y)?ArrowPicture.BODY:-2;
+    }
+    private boolean placing(){return board.mode==ArrowBoard.Mode.PICTURE;}
     private int hit(float x,float y){
         for(int pass=0;pass<2;pass++)for(int i=board.count()-1;i>=0;i--){
             ArrowBoard.Item it=board.item(i);
@@ -60,20 +74,22 @@ final class ArrowEditorCanvas extends View {
         float x=(e.getX()-ox)/scale,y=(e.getY()-oy)/scale;
         switch(e.getActionMasked()){
             case MotionEvent.ACTION_DOWN:
-                blocked=false;press=hit(x,y);downX=x;downY=y;dragging=false;break;
+                blocked=false;press=placing()?grab(x,y):hit(x,y);downX=x;downY=y;dragging=false;break;
             case MotionEvent.ACTION_MOVE:
-                if(blocked||press<0)break;
+                if(blocked||(placing()?press<-1:press<0))break;
                 float dx=x-downX,dy=y-downY;
                 if(!dragging && Math.hypot(dx,dy)*scale>slop){
                     if(board.mode==ArrowBoard.Mode.SELECT||board.mode==ArrowBoard.Mode.VISIBILITY){blocked=true;break;}
-                    board.begin(press);dragging=true;
+                    if(placing())board.beginPicture(press);else board.begin(press);
+                    dragging=true;
                 }
-                if(dragging)board.drag(dx,dy);
+                if(dragging && placing())board.dragPicture(dx,dy);
+                else if(dragging)board.drag(dx,dy);
                 break;
             case MotionEvent.ACTION_UP:
                 if(!blocked){
                     if(dragging)board.end(false);
-                    else {board.tap(press);performClick();}
+                    else {if(!placing())board.tap(press);performClick();}
                     changed.run();
                 }
                 press=-1;dragging=false;break;
@@ -91,7 +107,7 @@ final class ArrowEditorCanvas extends View {
     private void fill(int color){pen.setStyle(Paint.Style.FILL);pen.setColor(color);}
     private void drawItem(Canvas c,int n){
         ArrowBoard.Item it=board.item(n);
-        boolean selected=board.selection.contains(n);
+        boolean selected=board.selection.contains(n) && !placing();
         if(!selected&&!it.visible&&board.mode!=ArrowBoard.Mode.VISIBILITY)return;
         RectF b=it.box;
         float unit=dp/scale;
@@ -131,15 +147,46 @@ final class ArrowEditorCanvas extends View {
         String text=TextUtils.ellipsize(name,pen,b.width()*.9f,TextUtils.TruncateAt.END).toString();
         c.drawText(text,b.centerX(),b.centerY()+(number?8*unit:0)-(pen.ascent()+pen.descent())/2,pen);
     }
+    /** Handles, guides and the size in the window's own pixels. */
+    private void drawPicture(Canvas c,RectF view,RectF b,float unit){
+        fill(ArrowStyle.ACCENT);
+        for(int corner=0;corner<4;corner++)
+            c.drawCircle((corner&1)!=0?b.left:b.right,(corner&2)!=0?b.top:b.bottom,7*unit,pen);
+        if(!dragging)return;
+        stroke(ArrowStyle.ACCENT,1);
+        if(!Float.isNaN(board.pictureGuideX))c.drawLine(board.pictureGuideX,view.top,board.pictureGuideX,view.bottom,pen);
+        if(!Float.isNaN(board.pictureGuideY))c.drawLine(view.left,board.pictureGuideY,view.right,board.pictureGuideY,pen);
+        label(c,board.pixels(b.width())+" × "+board.pixels(b.height())+" px",b.centerX(),b.centerY(),unit);
+    }
+    private void label(Canvas c,String size,float x,float y,float unit){
+        pen.setTextSize(12*unit);
+        float half=pen.measureText(size)/2+8*unit;
+        fill(ArrowStyle.ACCENT);
+        c.drawRoundRect(x-half,y-10*unit,x+half,y+10*unit,5*unit,5*unit,pen);
+        fill(0xff251421);
+        c.drawText(size,x,y-(pen.ascent()+pen.descent())/2,pen);
+    }
     @Override protected void onDraw(Canvas c) {
         c.save();c.translate(ox,oy);c.scale(scale,scale);
         float unit=dp/scale;
-        fill(0xff120d12);
-        c.drawRoundRect(0,0,board.w,board.h,10*unit,10*unit,pen);
+        RectF view=board.view(),picture=board.pictureBox();
+        fill(placing()?0xff000000:0xff120d12);
+        c.drawRoundRect(view,10*unit,10*unit,pen);
+        if(placing()){
+            // The edge of the screen, so it is clear what the picture can line up with.
+            stroke(0xff65305a,1);
+            c.drawRoundRect(view,10*unit,10*unit,pen);
+        }
+        if(picture!=null){
+            c.save();c.clipRect(view);
+            ArrowPicture.draw(c,pen,picture,2*unit,placing());
+            c.restore();
+        }
         ArrowGrid g=board.state.grid;
         if(g.visible)ArrowSnap.grid(c,pen,board.w,board.h,g.spacing,Math.min(g.spacing*.15f,unit*.9f));
         for(int pass=0;pass<2;pass++)for(int i=0;i<board.count();i++)
             if(board.selection.contains(i)==(pass==1))drawItem(c,i);
+        if(placing()){drawPicture(c,view,picture,unit);c.restore();return;}
         if(dragging&&!board.selection.isEmpty()){
             stroke(ArrowStyle.ACCENT,1);
             if(board.guideX>=0)c.drawLine(board.guideX,0,board.guideX,board.h,pen);
@@ -150,10 +197,7 @@ final class ArrowEditorCanvas extends View {
             float half=pen.measureText(size)/2+8*unit;
             float x=Math.max(half,Math.min(board.w-half,b.centerX()));
             float y=b.top>28*unit?b.top-15*unit:Math.min(board.h-10*unit,b.bottom+16*unit);
-            fill(ArrowStyle.ACCENT);
-            c.drawRoundRect(x-half,y-10*unit,x+half,y+10*unit,5*unit,5*unit,pen);
-            fill(0xff251421);
-            c.drawText(size,x,y-(pen.ascent()+pen.descent())/2,pen);
+            label(c,size,x,y,unit);
         }
         c.restore();
     }

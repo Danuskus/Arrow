@@ -23,8 +23,76 @@ public final class ArrowPlayLayout {
     private boolean active;
     private final Runnable refreshPanel;
     private int videoPercent=50;
+    private final ArrowTouchHost host;
+    private Places places;
+    private double aspect=1;
+    private boolean placed;
 
-    private final View.OnLayoutChangeListener rootListener=(v,l,t,r,b,ol,ot,or,ob)->apply();
+    /** Saved picture places. Asked on every layout, because folding changes which one applies. */
+    public interface Places {
+        /** The place for a screen, or null for automatic. */
+        ArrowPicture at(String screen);
+        /** Whether the picture now has a place of its own. */
+        void placed(boolean placed);
+    }
+
+    /** One window as play divides it, in pixels from the window's corner. Never changed after creation. */
+    public static final class Screen {
+        final int width,height;
+        /** What the system leaves free. Places are relative to this. */
+        final Rect area;
+        /** Where the controls are: below the video in Xbox handheld, everywhere in Classic. */
+        final Rect panel;
+        /** The picture without a place of its own. */
+        final Rect automatic;
+        final boolean split;
+        final double aspect;
+        /** Which saved place applies. */
+        final String key;
+        Screen(int width,int height,Rect area,Rect panel,Rect automatic,boolean split,double aspect,String key){
+            this.width=width;this.height=height;this.area=area;this.panel=panel;this.automatic=automatic;
+            this.split=split;this.aspect=aspect;this.key=key;
+        }
+        public boolean usable(){return panel.width()>=2 && panel.height()>=2;}
+        boolean same(Screen o){
+            return o!=null && width==o.width && height==o.height && area.equals(o.area) && panel.equals(o.panel)
+                    && automatic.equals(o.automatic) && split==o.split && aspect==o.aspect && key.equals(o.key);
+        }
+        Rect picture(ArrowPicture place){return place==null?automatic:place.place(area,aspect);}
+    }
+    /**
+     * Play and both editors get their screen here.
+     *
+     * @param aspect the video's shape
+     * @param fitted the shape Classic keeps, or 0 when it stretches over the window
+     */
+    public static Screen screen(View root,boolean split,int percent,double aspect,double fitted,boolean fill,boolean top){
+        int w=root.getWidth(),h=root.getHeight();
+        Rect area=usable(root),panel,automatic;
+        if(split){
+            int video=videoHeight(area,Math.max(40,Math.min(65,percent)));
+            panel=new Rect(area.left,area.top+video,area.right,area.bottom);
+            int[] size=StreamView.fitted(area.width(),video,aspect,false);
+            // The picture can be narrower than its area. Center it there, not on a screen with a side camera.
+            int left=(w-size[0])/2+area.centerX()-w/2,y=area.top;
+            automatic=new Rect(left,y,left+size[0],y+size[1]);
+        }else{
+            panel=new Rect(0,0,w,h);
+            int[] size=fitted>0?StreamView.fitted(w,h,fitted,fill):new int[]{w,h};
+            int left=(w-size[0])/2,y=top?0:(h-size[1])/2;
+            automatic=new Rect(left,y,left+size[0],y+size[1]);
+        }
+        return new Screen(w,h,area,panel,automatic,split,aspect,key(root.getContext()));
+    }
+    /** Unlike the window's size, neither of these changes when a keyboard takes part of it. */
+    private static String key(Context context){
+        android.view.WindowManager windows=(android.view.WindowManager)context.getSystemService(Context.WINDOW_SERVICE);
+        boolean open=com.limelight.preferences.PreferenceConfiguration.isSquarishScreen(windows.getDefaultDisplay());
+        boolean portrait=context.getResources().getConfiguration().orientation==android.content.res.Configuration.ORIENTATION_PORTRAIT;
+        return (open?"open_":"closed_")+(portrait?"port":"land");
+    }
+
+    private final View.OnLayoutChangeListener rootListener=(v,l,t,r,b,ol,ot,or,ob)->relayout();
     public ArrowPlayLayout(FrameLayout root,StreamView stream,View background,Runnable panelResized) {
         this.root=root;this.stream=stream;this.background=background;
         originalStream=new FrameLayout.LayoutParams((FrameLayout.LayoutParams)stream.getLayoutParams());
@@ -38,7 +106,8 @@ public final class ArrowPlayLayout {
             }
         };
         controls.setMotionEventSplittingEnabled(true);
-        root.addView(controls,root.indexOfChild(stream)+1,new FrameLayout.LayoutParams(-1,-1));
+        host=new ArrowTouchHost(root.getContext(),controls,background);
+        root.addView(host,root.indexOfChild(stream)+1,new FrameLayout.LayoutParams(-1,-1));
         controls.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
             // Replacing children inside a layout pass can leave them unmeasured.
             if(r-l!=or-ol || b-t!=ob-ot) {
@@ -50,19 +119,29 @@ public final class ArrowPlayLayout {
         // Insets can change while the window keeps its size.
         ViewCompat.setOnApplyWindowInsetsListener(controls,(v,insets)->{v.post(this::apply);return insets;});
     }
+    private void relayout() {
+        apply();
+        // A change made inside a layout pass can be dropped when that pass ends. Ask again after it.
+        if(root.isAttachedToWindow() && (stream.isLayoutRequested()||host.isLayoutRequested()||background.isLayoutRequested()))
+            root.post(root::requestLayout);
+    }
     public FrameLayout controls() {return controls;}
     public boolean active() {return active;}
-    public void set(boolean active,int videoPercent,double aspect) {
+    public void set(boolean active,int videoPercent,double aspect) {set(active,videoPercent,aspect,null);}
+    /** @param places null while the picture is automatic whatever was saved, for example in picture in picture */
+    public void set(boolean active,int videoPercent,double aspect,Places places) {
         boolean leaving=this.active&&!active;
         this.active=active;this.videoPercent=Math.max(40,Math.min(65,videoPercent));
-        controls.setClickable(active);controls.setBackgroundColor(active?Color.BLACK:Color.TRANSPARENT);
+        this.aspect=aspect;
+        if(places==null && this.places!=null && placed)this.places.placed(false);
+        this.places=places;
         stream.setViewportAspectRatio(active?aspect:0);
-        if(leaving) {
-            stream.setLayoutParams(new FrameLayout.LayoutParams(originalStream));
-            background.setLayoutParams(new FrameLayout.LayoutParams(originalBackground));
-            resetTransform();
-        }
+        if(leaving) {restore();resetTransform();}
         apply();
+    }
+    private void restore(){
+        stream.setLayoutParams(new FrameLayout.LayoutParams(originalStream));
+        background.setLayoutParams(new FrameLayout.LayoutParams(originalBackground));
     }
     private static void place(View view,int width,int height,int top,int left,int gravity) {
         FrameLayout.LayoutParams old=(FrameLayout.LayoutParams)view.getLayoutParams();
@@ -99,15 +178,39 @@ public final class ArrowPlayLayout {
     }
     private static int videoHeight(Rect area,int percent) {return Math.max(1,area.height()*percent/100);}
     public void apply() {
-        if(!active) {place(controls,-1,-1,0,0,Gravity.TOP|Gravity.LEFT);return;}
-        if(root.getWidth()==0||root.getHeight()==0) return;
-        Rect area=usable(root);
-        int w=area.width(),video=videoHeight(area,videoPercent);
-        // The picture can be narrower than its area. Center it there, not on a screen with a side camera.
-        place(stream,w,video,area.top,area.centerX()-root.getWidth()/2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);
-        place(background,w,video,area.top,area.left,Gravity.TOP|Gravity.LEFT);
-        place(controls,w,area.height()-video,area.top+video,area.left,Gravity.TOP|Gravity.LEFT);
-        resetTransform();
+        boolean sized=root.getWidth()>0&&root.getHeight()>0;
+        Screen screen=sized?screen(root,active,videoPercent,aspect,stream.automaticAspect(),stream.fills(),false):null;
+        ArrowPicture place=places==null||!sized?null:places.at(screen.key);
+        boolean change=placed!=(place!=null);
+        placed=place!=null;
+        stream.setPlaced(placed);
+        boolean covering=active&&!placed;
+        // A new background asks for another layout, so only a real change sets one.
+        if(controls.isClickable()!=covering){
+            controls.setClickable(covering);controls.setBackgroundColor(covering?Color.BLACK:Color.TRANSPARENT);
+        }
+        if(change && !placed && !active)restore();
+        if(!active)place(controls,-1,-1,0,0,Gravity.TOP|Gravity.LEFT);
+        host.guard(null);
+        if(placed){
+            Rect r=screen.picture(place),area=screen.area,panel=screen.panel;
+            place(stream,r.width(),r.height(),r.top,r.left,Gravity.TOP|Gravity.LEFT);
+            if(active){
+                // The controls keep their panel. A missed button only reaches the video where there is video.
+                place(controls,panel.width(),panel.height(),panel.top,panel.left,Gravity.TOP|Gravity.LEFT);
+                place(background,area.width(),area.height(),area.top,area.left,Gravity.TOP|Gravity.LEFT);
+                host.guard(r);
+            }else place(background,-1,-1,0,0,Gravity.TOP|Gravity.LEFT);
+        }else if(active){
+            if(!sized)return;
+            Rect area=screen.area,panel=screen.panel;
+            int video=panel.top-area.top;
+            place(stream,area.width(),video,area.top,area.centerX()-root.getWidth()/2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);
+            place(background,area.width(),video,area.top,area.left,Gravity.TOP|Gravity.LEFT);
+            place(controls,panel.width(),panel.height(),panel.top,panel.left,Gravity.TOP|Gravity.LEFT);
+        }
+        if(active)resetTransform();
+        if(change && places!=null)places.placed(placed);
     }
     public void resetTransform() {
         stream.setScaleX(1);stream.setScaleY(1);stream.setTranslationX(0);stream.setTranslationY(0);

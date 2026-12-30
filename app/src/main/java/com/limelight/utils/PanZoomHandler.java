@@ -35,6 +35,50 @@ public class PanZoomHandler {
         // Everything gets easier with 0,0 as the pivot point
         streamView.setPivotX(0);
         streamView.setPivotY(0);
+        streamView.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (placed && (l != ol || t != ot || r != or || b != ob)) settle();
+        });
+    }
+
+    // The picture has a place of its own, so zooming starts there and returns there.
+    private boolean placed;
+
+    public void setPlaced(boolean placed) {
+        if (this.placed == placed) return;
+        this.placed = placed;
+        reset();
+    }
+
+    /** Back to the picture's own size and place. */
+    public void reset() {
+        scaleFactor = 1;
+        streamView.setScaleX(1);
+        streamView.setScaleY(1);
+        streamView.setTranslationX(0);
+        streamView.setTranslationY(0);
+        childX = streamView.getX();
+        childY = streamView.getY();
+        if (parent != null) updateDimensions();
+    }
+
+    /** The layout already moved a placed picture. Without zoom there is nothing to add to that. */
+    private void settle() {
+        if (parent == null) parent = (View)streamView.getParent();
+        if (scaleFactor == 1) reset();
+        else if (parent != null && streamView.getWidth() > 0) constrainToBounds();
+    }
+
+    /** A zoomed picture always covers its own place, and stays on the screen while it fits there. */
+    private static float cover(float position, float homeStart, float homeSize, float size, float room) {
+        float low, high;
+        if (size <= room) {
+            low = Math.max(homeStart + homeSize - size, 0);
+            high = Math.min(homeStart, room - size);
+        } else {
+            low = room - size;
+            high = 0;
+        }
+        return Math.max(low, Math.min(position, Math.max(low, high)));
     }
 
     public void handleTouchEvent(MotionEvent motionEvent) {
@@ -51,6 +95,14 @@ public class PanZoomHandler {
 
     private void constrainToBounds() {
         updateDimensions();
+
+        if (placed) {
+            childX = cover(childX, streamView.getLeft(), streamView.getWidth(), childWidth, parentWidth);
+            childY = cover(childY, streamView.getTop(), streamView.getHeight(), childHeight, parentHeight);
+            streamView.setX(childX);
+            streamView.setY(childY);
+            return;
+        }
 
         if (parentWidth >= childWidth) {
             childX = (parentWidth - childWidth) / 2;
@@ -78,6 +130,11 @@ public class PanZoomHandler {
         if (childWidth == 0 || parent == null) {
             // Retrieve parent, should handle both built-in display and external display
             parent = (View)streamView.getParent();
+            if (placed) settle();
+            return;
+        }
+        if (placed) {
+            settle();
             return;
         }
 
@@ -163,6 +220,7 @@ public class PanZoomHandler {
         this.childY = offsetY;
         streamView.setX(childX);
         streamView.setY(childY);
+        if (placed) settle();
     }
 
     public float getScaleFactor() { return scaleFactor; }

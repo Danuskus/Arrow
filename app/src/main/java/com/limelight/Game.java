@@ -300,11 +300,39 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     private ArrowKeySender arrowKeySender;
     private com.limelight.ui.ArrowPlayLayout arrowPlayLayout;
     private void updateArrowLayout() {
-        if(arrowPlayLayout==null)return;
         com.limelight.ui.ArrowToolbarSettings settings=new com.limelight.ui.ArrowToolbarSettings(this);
-        boolean split=settings.xboxPreset() && prefConfig.onscreenController && !isHidingOverlays;
+        boolean handheld=settings.xboxPreset();
+        if(arrowPlayLayout==null) {
+            // Classic keeps a placed picture even in a stream that never shows the gamepad.
+            if(handheld || isOnExternalDisplay() || !(rootView instanceof FrameLayout) || !settings.hasPicture())return;
+            arrowLayout();
+        }
+        boolean split=handheld && prefConfig.onscreenController && !isHidingOverlays;
         if(split && isPanZoomMode){isPanZoomMode=false;updateZoomButtonAppearance();}
-        arrowPlayLayout.set(split,settings.videoPercent(),(double)displayWidth/displayHeight);
+        boolean leaving=arrowPlayLayout.active() && !split;
+        // Hiding the gamepad gives handheld the whole screen, as before. Classic keeps its picture.
+        boolean automatic=isHidingOverlays || isOnExternalDisplay() || handheld!=split;
+        arrowPlayLayout.set(split,settings.videoPercent(),videoAspect(),automatic?null:arrowPlaces);
+        // The layout reset the picture, so the next pinch must not continue from an older zoom.
+        if(leaving && panZoomHandler!=null) panZoomHandler.reset();
+    }
+    private final com.limelight.ui.ArrowPlayLayout.Places arrowPlaces=new com.limelight.ui.ArrowPlayLayout.Places() {
+        @Override public com.limelight.ui.ArrowPicture at(String screen) {
+            return new com.limelight.ui.ArrowToolbarSettings(Game.this).picture(screen);
+        }
+        @Override public void placed(boolean placed) {
+            if(panZoomHandler!=null) panZoomHandler.setPlaced(placed);
+        }
+    };
+    private com.limelight.ui.ArrowPlayLayout arrowLayout() {
+        if(arrowPlayLayout==null) arrowPlayLayout=new com.limelight.ui.ArrowPlayLayout(
+                (FrameLayout)rootView,streamView,findViewById(R.id.backgroundTouchView),this::refreshArrowPad);
+        return arrowPlayLayout;
+    }
+    /** The size the video arrives in, once the decoder has it. */
+    private double videoAspect() {
+        int width=decoderRenderer==null?0:decoderRenderer.getSetupWidth(),height=decoderRenderer==null?0:decoderRenderer.getSetupHeight();
+        return width>0 && height>0?(double)width/height:(double)displayWidth/displayHeight;
     }
     private com.limelight.ui.ArrowProfiles arrowProfiles;
     private com.limelight.ui.ArrowLayoutEditor frontEditor;
@@ -350,17 +378,16 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     private void showArrowControllerOptions() {
         if (frontEditor != null || isFinishing() || !(rootView instanceof View)) return;
         View target=(View)rootView;
-        android.graphics.Point area=arrowEditorArea(target);
-        if(area.x<2 || area.y<2)return;
+        com.limelight.ui.ArrowPlayLayout.Screen screen=arrowEditorScreen(target);
+        if(!screen.usable())return;
         pauseArrowEditing(true);
-        frontEditor=new com.limelight.ui.ArrowLayoutEditor(this,false,area.x,area.y,
+        frontEditor=new com.limelight.ui.ArrowLayoutEditor(this,screen,
                 getResources().getDisplayMetrics().density,this::showArrowProfiles);
         // Folding or rotating changes the space play will use, so the preview follows it.
         View.OnLayoutChangeListener follow=(v,l,t,r,b,ol,ot,or,ob)->v.post(()->{
             if(frontEditor==null || isFinishing() || isHidingOverlays ||
                     (Build.VERSION.SDK_INT>=Build.VERSION_CODES.N && isInPictureInPictureMode()))return;
-            android.graphics.Point now=arrowEditorArea(target);
-            frontEditor.retarget(now.x,now.y,getResources().getDisplayMetrics().density);
+            frontEditor.retarget(arrowEditorScreen(target),getResources().getDisplayMetrics().density);
         });
         target.addOnLayoutChangeListener(follow);
         frontEditor.show(()->{
@@ -371,9 +398,10 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             if(saved) applyArrowProfile();
         });
     }
-    private android.graphics.Point arrowEditorArea(View target) {
+    private com.limelight.ui.ArrowPlayLayout.Screen arrowEditorScreen(View target) {
         com.limelight.ui.ArrowToolbarSettings settings=new com.limelight.ui.ArrowToolbarSettings(this);
-        return com.limelight.ui.ArrowPlayLayout.controlsSize(target,settings.xboxPreset(),settings.videoPercent());
+        return com.limelight.ui.ArrowPlayLayout.screen(target,settings.xboxPreset(),settings.videoPercent(),videoAspect(),
+                streamView.automaticAspect(),streamView.fills(),prefConfig.alignDisplayTopCenter);
     }
     private ImageButton overlayToggleButton;
     private static final float CLICK_ACTION_THRESHOLD = 5;
@@ -820,6 +848,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 initVirtualController();
             }
         }
+        if (virtualController == null) updateArrowLayout();
 
         //特殊按键屏幕布局
         if(prefConfig.enableKeyboard){
@@ -1115,9 +1144,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     }
 
     private void initVirtualController(){
-        if(arrowPlayLayout==null) arrowPlayLayout=new com.limelight.ui.ArrowPlayLayout(
-                (FrameLayout)rootView,streamView,findViewById(R.id.backgroundTouchView),this::refreshArrowPad);
-        virtualController = new VirtualController(controllerHandler, arrowPlayLayout.controls(), this);
+        virtualController = new VirtualController(controllerHandler, arrowLayout().controls(), this);
         virtualController.setKeySender(arrowKeySender);
         virtualController.setEditor(this::showArrowControllerOptions);
         updateArrowLayout();
@@ -2505,7 +2532,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         // For the containing background view, we must subtract the origin
         // of the StreamView to get video-relative coordinates.
         if (view != streamView) {
-            float[] normalized = getNormalizedCoordinates(streamView, normalizedX, normalizedY);
+            float[] normalized = pictureXY(view, normalizedX, normalizedY);
             normalizedX = normalized[0];
             normalizedY = normalized[1];
         }
@@ -2520,6 +2547,28 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         normalizedY /= streamView.getHeight();
 
         return new float[] { normalizedX, normalizedY };
+    }
+
+    /** Fingers and pens that landed on the video. One that lands beside the picture never becomes a click. */
+    private final com.limelight.utils.PictureTouch pictureTouch=new com.limelight.utils.PictureTouch();
+    /** Buttons pressed beside the picture, until they are let go. */
+    private int ignoredButtons;
+
+    /** Whether a view shares the screen with the picture, so its positions can be compared. */
+    private boolean besidePicture(View view) {
+        return view!=null && (view==streamView || view.getParent()!=null && view.getParent()==streamView.getParent());
+    }
+    /** A position from one of the stream screen's views, in the picture's own pixels before any scaling. */
+    private float[] pictureXY(View view, float x, float y) {
+        if (view == null || view == streamView) return new float[]{x,y};
+        // The touch area doesn't start at the corner of the screen beside a camera.
+        if (besidePicture(view)) {x+=view.getX();y+=view.getY();}
+        return getNormalizedCoordinates(streamView,x,y);
+    }
+    private boolean insidePicture(View view, float x, float y) {
+        if (!besidePicture(view)) return true;
+        float[] at=pictureXY(view,x,y);
+        return at[0]>=0 && at[1]>=0 && at[0]<streamView.getWidth() && at[1]<streamView.getHeight();
     }
 
     private float[] getNormalizedCoordinates(View streamView, float rawX, float rawY) {
@@ -2811,6 +2860,27 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                     return true;
                 }
 
+                boolean absolute = besidePicture(view) && (eventSource & InputDevice.SOURCE_CLASS_POSITION) == 0
+                        && !inputCaptureProvider.eventHasRelativeMouseAxes(event);
+                boolean insidePicture = !absolute || insidePicture(view, event.getX(0), event.getY(0));
+                if (absolute) {
+                    int tool = event.getToolType(0);
+                    if ((tool == MotionEvent.TOOL_TYPE_STYLUS || tool == MotionEvent.TOOL_TYPE_ERASER)
+                            && com.limelight.utils.PictureTouch.contact(event)) {
+                        MotionEvent part = pictureTouch.on(event, (x, y) -> insidePicture(view, x, y));
+                        if (part == null) return true;
+                        if (part != event) {
+                            // What is left can be a different tool, so it starts over.
+                            try { return handleMotionEvent(view, part); } finally { part.recycle(); }
+                        }
+                    }
+                }
+                // A button pressed beside the picture stays ignored until it is let go, wherever that happens.
+                if (!insidePicture) ignoredButtons |= buttonState & ~lastButtonState;
+                ignoredButtons &= buttonState;
+                buttonState &= ~ignoredButtons;
+                changedButtons = buttonState ^ lastButtonState;
+
                 // Always update the position before sending any button events. If we're
                 // dealing with a stylus without hover support, our position might be
                 // significantly different than before.
@@ -2867,13 +2937,13 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && event.getClassification() == MotionEvent.CLASSIFICATION_TWO_FINGER_SWIPE) {
                             if (!pointerSwiping) {
                                 pointerSwiping = true;
-                                handleTouchInput(event, trackpadContextMap, false, MotionEvent.ACTION_POINTER_DOWN, 1, 2);
+                                handleTouchInput(view, event, trackpadContextMap, false, MotionEvent.ACTION_POINTER_DOWN, 1, 2);
                             }
-                            return handleTouchInput(event, trackpadContextMap, false, MotionEvent.ACTION_MOVE, 1, 2);
+                            return handleTouchInput(view, event, trackpadContextMap, false, MotionEvent.ACTION_MOVE, 1, 2);
                         } else if (pointerSwiping && eventAction == MotionEvent.ACTION_UP) {
                             pointerSwiping = false;
                             synthClickPending = false;
-                            handleTouchInput(event, trackpadContextMap, false, MotionEvent.ACTION_POINTER_UP, 1, 2);
+                            handleTouchInput(view, event, trackpadContextMap, false, MotionEvent.ACTION_POINTER_UP, 1, 2);
                             return true;
                         }
 
@@ -2910,8 +2980,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                                 return true;
                             case MotionEvent.ACTION_HOVER_EXIT:
                             case MotionEvent.ACTION_DOWN:
-                                pendingDrag = true;
-                                synthClickPending = true;
+                                pendingDrag = insidePicture;
+                                synthClickPending = insidePicture;
                                 lastTouchDownX = event.getX();
                                 lastTouchDownY = event.getY();
                                 synthTouchDownTime = event.getEventTime();
@@ -3017,15 +3087,15 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                     if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
                         if (event.getToolType(0) == MotionEvent.TOOL_TYPE_STYLUS) {
                             lastAbsTouchDownTime = event.getEventTime();
-                            lastAbsTouchDownX = event.getX(0);
-                            lastAbsTouchDownY = event.getY(0);
+                            lastAbsTouchDownX = pictureXY(view, event.getX(0), event.getY(0))[0];
+                            lastAbsTouchDownY = pictureXY(view, event.getX(0), event.getY(0))[1];
 
                             // Stylus is left click
                             conn.sendMouseButtonDown(MouseButtonPacket.BUTTON_LEFT);
                         } else if (event.getToolType(0) == MotionEvent.TOOL_TYPE_ERASER) {
                             lastAbsTouchDownTime = event.getEventTime();
-                            lastAbsTouchDownX = event.getX(0);
-                            lastAbsTouchDownY = event.getY(0);
+                            lastAbsTouchDownX = pictureXY(view, event.getX(0), event.getY(0))[0];
+                            lastAbsTouchDownY = pictureXY(view, event.getX(0), event.getY(0))[1];
 
                             // Eraser is right click
                             conn.sendMouseButtonDown(MouseButtonPacket.BUTTON_RIGHT);
@@ -3034,15 +3104,15 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                     else if (event.getActionMasked() == MotionEvent.ACTION_UP || event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
                         if (event.getToolType(0) == MotionEvent.TOOL_TYPE_STYLUS) {
                             lastAbsTouchUpTime = event.getEventTime();
-                            lastAbsTouchUpX = event.getX(0);
-                            lastAbsTouchUpY = event.getY(0);
+                            lastAbsTouchUpX = pictureXY(view, event.getX(0), event.getY(0))[0];
+                            lastAbsTouchUpY = pictureXY(view, event.getX(0), event.getY(0))[1];
 
                             // Stylus is left click
                             conn.sendMouseButtonUp(MouseButtonPacket.BUTTON_LEFT);
                         } else if (event.getToolType(0) == MotionEvent.TOOL_TYPE_ERASER) {
                             lastAbsTouchUpTime = event.getEventTime();
-                            lastAbsTouchUpX = event.getX(0);
-                            lastAbsTouchUpY = event.getY(0);
+                            lastAbsTouchUpX = pictureXY(view, event.getX(0), event.getY(0))[0];
+                            lastAbsTouchUpY = pictureXY(view, event.getX(0), event.getY(0))[1];
 
                             // Eraser is right click
                             conn.sendMouseButtonUp(MouseButtonPacket.BUTTON_RIGHT);
@@ -3055,7 +3125,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             // This case is for fingers
             else {
                 if (eventSource == InputDevice.SOURCE_TOUCHPAD) {
-                    return handleTouchInput(event, trackpadContextMap, false);
+                    return handleTouchInput(view, event, trackpadContextMap, false);
                 } else {
                     if (isPanZoomMode) {
                         // panning the streamView
@@ -3085,13 +3155,21 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                         }
                     }
 
-                    if (prefConfig.enableMultiTouchScreen && !prefConfig.touchscreenTrackpad && trySendTouchEvent(view, event)) {
-                        // If this host supports touch events and absolute touch is enabled,
-                        // send it directly as a touch event.
-                        return true;
-                    }
+                    // The trackpad works anywhere. Touching the desktop directly only works on the picture.
+                    MotionEvent touch = prefConfig.touchscreenTrackpad || !besidePicture(view) ? event :
+                            pictureTouch.on(event, (x, y) -> insidePicture(view, x, y));
+                    if (touch == null) return true;
+                    try {
+                        if (prefConfig.enableMultiTouchScreen && !prefConfig.touchscreenTrackpad && trySendTouchEvent(view, touch)) {
+                            // If this host supports touch events and absolute touch is enabled,
+                            // send it directly as a touch event.
+                            return true;
+                        }
 
-                    return handleTouchInput(event, touchContextMap, true);
+                        return handleTouchInput(view, touch, touchContextMap, true);
+                    } finally {
+                        if (touch != event) touch.recycle();
+                    }
                 }
             }
 
@@ -3103,25 +3181,27 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         return false;
     }
 
-    private boolean handleTouchInput(MotionEvent event, TouchContext[] inputContextMap, boolean isTouchScreen) {
-        return handleTouchInput(event, inputContextMap, isTouchScreen, event.getActionMasked(), event.getActionIndex(), event.getPointerCount());
+    /** Whole pixels for the touch modes. Rounding down keeps a slow drag even across the picture's edge. */
+    private int[] touchXY(View view, float x, float y, boolean isTouchScreen) {
+        if (!isTouchScreen) return new int[]{(int)x, (int)y};
+        float[] at = view == null ? getNormalizedCoordinates(streamView, x, y) : pictureXY(view, x, y);
+        return new int[]{(int)Math.floor(at[0]), (int)Math.floor(at[1])};
     }
 
-    private boolean handleTouchInput(MotionEvent event, TouchContext[] inputContextMap, boolean isTouchScreen, int eventAction, int actionIndex, int pointerCount) {
+    private boolean handleTouchInput(View view, MotionEvent event, TouchContext[] inputContextMap, boolean isTouchScreen) {
+        return handleTouchInput(view, event, inputContextMap, isTouchScreen, event.getActionMasked(), event.getActionIndex(), event.getPointerCount());
+    }
+
+    private boolean handleTouchInput(View view, MotionEvent event, TouchContext[] inputContextMap, boolean isTouchScreen, int eventAction, int actionIndex, int pointerCount) {
         int actualActionIndex = event.getActionIndex();
         int actualPointerCount = event.getPointerCount();
 
         boolean shouldDuplicateMovement = actualPointerCount < pointerCount;
 
-        int eventX = (int)event.getX(actualActionIndex);
-        int eventY = (int)event.getY(actualActionIndex);
-
-        // Handle view scaling
-        if (isTouchScreen) {
-            float[] normalizedCoords = getNormalizedCoordinates(streamView, eventX, eventY);
-            eventX = (int)normalizedCoords[0];
-            eventY = (int)normalizedCoords[1];
-        }
+        // Handle view placement and scaling
+        int[] position = touchXY(view, event.getX(actualActionIndex), event.getY(actualActionIndex), isTouchScreen);
+        int eventX = position[0];
+        int eventY = position[1];
 
         TouchContext context = getTouchContext(actionIndex, inputContextMap);
         if (context == null) {
@@ -3172,16 +3252,10 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 }
                 if (actionIndex == 0 && pointerCount > 1 && !context.isCancelled()) {
                     // The original secondary touch now becomes primary
-                    int pointer1X = (int)event.getX(1);
-                    int pointer1Y = (int)event.getY(1);
-                    if (isTouchScreen) {
-                        float[] normalizedCoords = getNormalizedCoordinates(streamView, pointer1X, pointer1Y);
-                        pointer1X = (int)normalizedCoords[0];
-                        pointer1Y = (int)normalizedCoords[1];
-                    }
+                    int[] pointer1 = touchXY(view, event.getX(1), event.getY(1), isTouchScreen);
                     context.touchDownEvent(
-                            pointer1X,
-                            pointer1Y,
+                            pointer1[0],
+                            pointer1[1],
                             event.getEventTime(), false);
                 }
                 break;
@@ -3195,16 +3269,11 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                         if (aTouchContextMap.getActionIndex() < pointerCount)
                         {
                             int aActionIndex = shouldDuplicateMovement ? 0 : aTouchContextMap.getActionIndex();
-                            int historicalX = (int)event.getHistoricalX(aActionIndex, i);
-                            int historicalY = (int)event.getHistoricalY(aActionIndex, i);
-                            if (isTouchScreen) {
-                                float[] normalizedCoords = getNormalizedCoordinates(streamView, historicalX, historicalY);
-                                historicalX = (int)normalizedCoords[0];
-                                historicalY = (int)normalizedCoords[1];
-                            }
+                            int[] historical = touchXY(view, event.getHistoricalX(aActionIndex, i),
+                                    event.getHistoricalY(aActionIndex, i), isTouchScreen);
                             aTouchContextMap.touchMoveEvent(
-                                    historicalX,
-                                    historicalY,
+                                    historical[0],
+                                    historical[1],
                                     event.getHistoricalEventTime(i));
                         }
                     }
@@ -3215,16 +3284,10 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                     if (aTouchContextMap.getActionIndex() < pointerCount)
                     {
                         int aActionIndex = shouldDuplicateMovement ? 0 : aTouchContextMap.getActionIndex();
-                        int currentX = (int)event.getX(aActionIndex);
-                        int currentY = (int)event.getY(aActionIndex);
-                        if (isTouchScreen) {
-                            float[] normalizedCoords = getNormalizedCoordinates(streamView, currentX, currentY);
-                            currentX = (int)normalizedCoords[0];
-                            currentY = (int)normalizedCoords[1];
-                        }
+                        int[] current = touchXY(view, event.getX(aActionIndex), event.getY(aActionIndex), isTouchScreen);
                         aTouchContextMap.touchMoveEvent(
-                                currentX,
-                                currentY,
+                                current[0],
+                                current[1],
                                 event.getEventTime());
                     }
                 }
@@ -3358,15 +3421,11 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         float eventX, eventY;
         // For our StreamView itself, we can use the coordinates unmodified.
 
-        if (touchedView == streamView) {
-            eventX = event.getX(0);
-            eventY = event.getY(0);
-        } else {
-            // For the containing background view, we must subtract the origin
-            // of the StreamView to get video-relative coordinates.
-            eventX = event.getX(0) - streamView.getX();
-            eventY = event.getY(0) - streamView.getY();
-        }
+        // For the containing background view, we must undo the position and
+        // zoom of the StreamView to get video-relative coordinates.
+        float[] spot = pictureXY(touchedView, event.getX(0), event.getY(0));
+        eventX = spot[0];
+        eventY = spot[1];
 
         if (event.getPointerCount() == 1 && event.getActionIndex() == 0 &&
                 (event.getToolType(0) == MotionEvent.TOOL_TYPE_ERASER ||
@@ -3679,6 +3738,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
                 connected = true;
                 connecting = false;
+                // The decoder now knows the shape the video really has.
+                updateArrowLayout();
                 refreshArrowControlStates();
                 updatePipAutoEnter();
 

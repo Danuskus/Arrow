@@ -19,6 +19,14 @@ public class StreamView extends SurfaceView {
         if (viewportAspectRatio == ratio) return;
         viewportAspectRatio = ratio; requestLayout();
     }
+    private boolean placed;
+    /** A placed picture takes exactly the size its layout gives it. */
+    void setPlaced(boolean placed) {
+        if (this.placed == placed) return;
+        this.placed = placed; requestLayout();
+    }
+    public double automaticAspect() { return desiredAspectRatio; }
+    public boolean fills() { return fillDisplay; }
     private InputCallbacks inputCallbacks;
     private boolean fillDisplay = false;
 
@@ -65,6 +73,10 @@ public class StreamView extends SurfaceView {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        if (placed) {
+            setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.getSize(heightMeasureSpec));
+            return;
+        }
         double aspectRatio = viewportAspectRatio > 0 ? viewportAspectRatio : desiredAspectRatio;
         // If no fixed aspect ratio has been provided, simply use the default onMeasure() behavior
         if (aspectRatio == 0) {
@@ -72,33 +84,20 @@ public class StreamView extends SurfaceView {
             return;
         }
 
-        // Based on code from: https://www.buzzingandroid.com/2012/11/easy-measuring-of-custom-views-with-specific-aspect-ratio/
-        int widthSize = MeasureSpec.getSize(widthMeasureSpec);
-        int heightSize = MeasureSpec.getSize(heightMeasureSpec);
+        int[] size = fitted(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.getSize(heightMeasureSpec),
+                aspectRatio, fillDisplay && viewportAspectRatio == 0);
+        setMeasuredDimension(size[0], size[1]);
+    }
 
+    /** The automatic size: inside the space, or covering it with {@code fill}. The editor asks here too. */
+    static int[] fitted(int width, int height, double aspectRatio, boolean fill) {
+        // Based on code from: https://www.buzzingandroid.com/2012/11/easy-measuring-of-custom-views-with-specific-aspect-ratio/
         // Round to the nearest pixel. Truncating turns 1967.9999 into 1967, which costs a native
         // resolution stream one row and makes Android resample the whole picture.
-        int measuredHeight, measuredWidth;
-        if (fillDisplay && viewportAspectRatio == 0) {
-            if (widthSize < heightSize * aspectRatio) {
-                measuredHeight = heightSize;
-                measuredWidth = (int)Math.round(heightSize * aspectRatio);
-            } else {
-                measuredWidth = widthSize;
-                measuredHeight = (int)Math.round(widthSize / aspectRatio);
-            }
+        if (width > height * aspectRatio != fill) {
+            return new int[] { (int)Math.round(height * aspectRatio), height };
         }
-        else {
-            if (widthSize > heightSize * aspectRatio) {
-                measuredHeight = heightSize;
-                measuredWidth = (int)Math.round(measuredHeight * aspectRatio);
-            } else {
-                measuredWidth = widthSize;
-                measuredHeight = (int)Math.round(measuredWidth / aspectRatio);
-            }
-        }
-
-        setMeasuredDimension(measuredWidth, measuredHeight);
+        return new int[] { width, (int)Math.round(width / aspectRatio) };
     }
 
     @Override
