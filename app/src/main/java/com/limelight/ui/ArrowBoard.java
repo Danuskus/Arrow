@@ -18,7 +18,7 @@ import java.util.List;
 
 /** Both editors work on detached drafts. Coordinates use dp on the target display. */
 final class ArrowBoard {
-    enum Mode { SELECT, MOVE, RESIZE, VISIBILITY }
+    enum Mode { SELECT, MOVE, RESIZE, VISIBILITY, PICTURE }
     static final String[] LABELS={"","D-pad","LT","RT","LB","RB","A","B","X","Y","View","Menu","LS","RS","L3","R3","Guide"};
     static class Item {
         final int id;
@@ -28,6 +28,8 @@ final class ArrowBoard {
         ArrowCoverLayout.Mode behavior;
         int symbol;
         String caption="";
+        /** Its default doesn't fit this panel, so the preview moved it. Only saving it does that in play. */
+        boolean nudged;
         boolean sameBox(Item o){
             return Math.abs(box.left-o.box.left)<.01f && Math.abs(box.top-o.box.top)<.01f
                     && Math.abs(box.right-o.box.right)<.01f && Math.abs(box.bottom-o.box.bottom)<.01f;
@@ -63,7 +65,7 @@ final class ArrowBoard {
             Item to=new Item(id,new RectF(box),name);
             to.visible=visible;to.round=round;to.lock=lock;to.opacity=opacity;
             to.key=key;to.shortcut=shortcut;
-            to.square=square;to.custom=custom;to.symbol=symbol;to.behavior=behavior;to.caption=caption;
+            to.square=square;to.custom=custom;to.symbol=symbol;to.behavior=behavior;to.caption=caption;to.nudged=nudged;
             return to;
         }
     }
@@ -71,13 +73,16 @@ final class ArrowBoard {
         final List<Item> items=new ArrayList<>();
         ArrowGrid grid=new ArrowGrid();
         boolean haptics;
+        /** Places of the video by screen. A screen without one is automatic. Values never change. */
+        java.util.Map<String,ArrowPicture> pictures=new java.util.TreeMap<>();
         /** The panel these positions belong to. */
         float w,h,density;
         /** Set after a screen change. Returning to the first screen restores it exactly. Never edited. */
         State source;
         boolean on(float w,float h,float density){return this.w==w && this.h==h && this.density==density;}
         boolean same(State o){
-            if(items.size()!=o.items.size() || haptics!=o.haptics || !grid.same(o.grid))return false;
+            if(items.size()!=o.items.size() || haptics!=o.haptics || !grid.same(o.grid)
+                    || !ArrowPicture.same(pictures,o.pictures))return false;
             for(int i=0;i<items.size();i++)if(!items.get(i).same(o.items.get(i)))return false;
             return true;
         }
@@ -86,6 +91,7 @@ final class ArrowBoard {
             out.w=w;out.h=h;out.density=density;out.source=source;
             for(Item i:items) out.items.add(i.copy());
             out.grid=grid.copy();out.haptics=haptics;
+            out.pictures=new java.util.TreeMap<>(pictures);
             return out;
         }
     }
@@ -103,6 +109,13 @@ final class ArrowBoard {
     /** What is saved now. */
     private State base;
     float guideX=-1,guideY=-1;
+    /** The whole window around the panel, or null for the cover, which has no video. */
+    ArrowPlayLayout.Screen screen;
+    /** Lets width and height change on their own. The video's shape is kept unless someone asks for this. */
+    boolean freeShape;
+    /** Guides for the picture in panel dp. The picture can be above the panel, so any number is a position. */
+    float pictureGuideX=Float.NaN,pictureGuideY=Float.NaN;
+    private int corner=ArrowPicture.BODY;
     int matched=-1;
 
     ArrowBoard(Context context,boolean rear,int pxWidth,int pxHeight,float density) {
@@ -117,6 +130,48 @@ final class ArrowBoard {
         base=state.copy();
         select(0);
     }
+    ArrowBoard(Context context,ArrowPlayLayout.Screen screen,float density){
+        this(context,false,screen.panel.width(),screen.panel.height(),density);
+        setScreen(screen);
+    }
+    private void setScreen(ArrowPlayLayout.Screen screen){
+        this.screen=screen;
+        freeShape=picture()!=null && picture().stretch!=1;
+    }
+
+    ArrowPicture picture(){return screen==null?null:state.pictures.get(screen.key);}
+    private RectF onPanel(android.graphics.Rect r){
+        return new RectF((r.left-screen.panel.left)/density,(r.top-screen.panel.top)/density,
+                (r.right-screen.panel.left)/density,(r.bottom-screen.panel.top)/density);
+    }
+    /** Where play draws the video, in dp from the panel's corner. */
+    RectF pictureBox(){return screen==null?null:onPanel(screen.picture(picture()));}
+    /** What the preview shows: the whole window while placing the picture, otherwise the controls' panel. */
+    RectF view(){
+        return screen==null||mode!=Mode.PICTURE?new RectF(0,0,w,h):onPanel(new android.graphics.Rect(0,0,screen.width,screen.height));
+    }
+    void beginPicture(int corner){this.corner=corner;before=state.copy();}
+    void dragPicture(float dx,float dy){
+        if(before==null||screen==null)return;
+        ArrowPicture from=before.pictures.get(screen.key);
+        ArrowPicture.Edit e=corner==ArrowPicture.BODY?
+                ArrowPicture.move(from,screen,dx*density,dy*density,8*density,state.grid):
+                ArrowPicture.resize(from,screen,corner,dx*density,dy*density,8*density,state.grid,freeShape);
+        // Back on the automatic place is automatic again.
+        if(from==null && screen.picture(e.picture).equals(screen.automatic))state.pictures.remove(screen.key);
+        else state.pictures.put(screen.key,e.picture);
+        pictureGuideX=(float)((e.guideX-screen.panel.left)/density);
+        pictureGuideY=(float)((e.guideY-screen.panel.top)/density);
+    }
+    void automaticPicture(){
+        freeShape=false;
+        edit(()->state.pictures.remove(screen.key));
+    }
+    void setFreeShape(boolean free){
+        freeShape=free;
+        if(!free && picture()!=null)edit(()->state.pictures.put(screen.key,ArrowPicture.unstretched(picture(),screen)));
+    }
+
     int pixels(float dp){return Math.round(dp*density);}
     private State load(boolean defaults) {
         State out=new State();
@@ -135,12 +190,20 @@ final class ArrowBoard {
             VirtualController pad=new VirtualController(null,panel,context);
             pad.refreshLayout(!defaults);
             SharedPreferences saved=profiles.front(profile,xbox);
+            if(!defaults)out.pictures=ArrowPicture.loadAll(saved);
+            else {
+                // A reset is for this screen. Other screens keep what the draft has.
+                out.pictures.putAll(state.pictures);
+                if(screen!=null)out.pictures.remove(screen.key);
+            }
             for(VirtualControllerElement v:pad.getElements()){
                 FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)v.getLayoutParams();
                 int id=v.controlId();
                 RectF rect=ArrowSnap.fit((p.leftMargin+p.width/2f)/density,(p.topMargin+p.height/2f)/density,
                         p.width/density,p.height/density,w,h);
                 Item item=new Item(id,rect,id<LABELS.length?LABELS[id]:"Touch");
+                item.nudged=Math.abs(rect.left-p.leftMargin/density)>.51f || Math.abs(rect.top-p.topMargin/density)>.51f
+                        || Math.abs(rect.width()-p.width/density)>.51f || Math.abs(rect.height()-p.height/density)>.51f;
                 item.visible=v.enabled;item.opacity=Math.round(v.getAlpha()*100);
                 item.round=(id>=6&&id<=9)||id==12||id==13;
                 item.lock=(defaults||settings.lockRound())&&(item.round||id==1);
@@ -193,12 +256,21 @@ final class ArrowBoard {
                 // this screen would shrink it again on the other one.
                 Item old=original(i.id);
                 JSONObject kept=old==null?null:stored(saved,i.id);
-                if(kept!=null && i.same(old))continue;
+                // The same goes for one that was never saved. It keeps the default for each screen.
+                if(old!=null && i.same(old) && (kept!=null || !saved.contains(""+i.id) && !old.nudged))continue;
                 JSONObject o=kept!=null && i.sameBox(old)?kept:place(i);
                 o.put("ENABLED",i.visible).put("OPACITY",i.opacity).put("LOCK",i.lock);
                 e.putString(""+i.id,o.toString());
             }
-            e.putString(ArrowCoverLayout.EXTRAS,extra.toString()).apply();
+            // Moving only the picture must not rewrite a button.
+            if(!sameCustom())e.putString(ArrowCoverLayout.EXTRAS,extra.toString());
+            for(String key:ArrowPicture.SCREENS){
+                ArrowPicture now=state.pictures.get(key),was=base.pictures.get(key);
+                if(now==null?was==null:now.same(was))continue;
+                if(now==null)e.remove(ArrowPicture.PREFIX+key);
+                else e.putString(ArrowPicture.PREFIX+key,now.text());
+            }
+            e.apply();
             SharedPreferences.Editor options=profiles.current().edit();
             if(state.haptics!=base.haptics)options.putBoolean("pad_vibrate",state.haptics);
             if(!state.grid.same(base.grid))options.putString(xbox?"grid_xbox":"grid_classic",state.grid.json().toString());
@@ -206,6 +278,14 @@ final class ArrowBoard {
         } catch(JSONException e) {return "Could not save the layout.";}
         base=state.copy();
         return null;
+    }
+    private boolean sameCustom(){
+        List<Item> now=new ArrayList<>(),was=new ArrayList<>();
+        for(Item i:state.items)if(i.custom)now.add(i);
+        for(Item i:base.items)if(i.custom)was.add(i);
+        if(now.size()!=was.size())return false;
+        for(int n=0;n<now.size();n++)if(!now.get(n).same(was.get(n)))return false;
+        return true;
     }
     private Item original(int id){
         for(Item i:base.items)if(!i.custom && i.id==id)return i;
@@ -244,6 +324,14 @@ final class ArrowBoard {
         return cover;
     }
 
+    /** The same for a whole window. A picture belongs to its own screen, so it stays where it is saved. */
+    boolean retarget(ArrowPlayLayout.Screen next,float newDensity){
+        if(next.same(screen) && newDensity==density)return false;
+        end(true);
+        setScreen(next);
+        retarget(next.panel.width(),next.panel.height(),newDensity);
+        return true;
+    }
     /** Folding or rotating gives play a new panel. Move the whole draft there by the rules play uses. */
     boolean retarget(int pxWidth,int pxHeight,float newDensity){
         float nw=pxWidth/newDensity,nh=pxHeight/newDensity;
@@ -347,6 +435,7 @@ final class ArrowBoard {
     }
     private void afterHistory(){
         match=-1;
+        if(picture()!=null)freeShape=picture().stretch!=1;
         for(int n:selection)if(n>=count()){select(-1);break;}
     }
     Item item(int n){return state.items.get(n);}
@@ -410,7 +499,7 @@ final class ArrowBoard {
     }
     void end(boolean cancel){
         if(before!=null){if(cancel)state=before;else record(before);}
-        before=null;guideX=guideY=-1;matched=-1;
+        before=null;guideX=guideY=-1;matched=-1;pictureGuideX=pictureGuideY=Float.NaN;
     }
     private float snap(float pos,float size,boolean x,boolean resizing){
         ArrowGrid g=state.grid;

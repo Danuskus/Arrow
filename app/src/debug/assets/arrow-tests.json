@@ -1,27 +1,31 @@
 {
-  "version": "1.1.0-a2",
-  "build": 25,
-  "label": "A2",
-  "title": "Editor foundation",
-  "summary": "You can now edit the gamepad layout without a PC, try it before saving and trust that the preview matches play. Moving the picture itself comes in A3.",
-  "time": "About 15 minutes. Checks 01–05 need no PC.",
+  "version": "1.1.0-a3",
+  "build": 26,
+  "label": "A3",
+  "title": "Picture placement",
+  "summary": "You can now move and resize the video in the gamepad editor, even over or under the controls. Clicks follow the picture. Black bars no longer click the desktop.",
+  "time": "About 15 minutes. Checks 01–04 need no PC. The last group is optional.",
   "groups": [
     {"name": "Without a PC", "checks": [
-      {"id":"01","title":"Keep your current setup","screen":"N/A","steps":["Install the signed A2 tester over Arrow. Stop if Android asks to uninstall.","Open Settings → About, then Profiles → Control profiles."],"expect":"Arrow shows 1.1.0-a2. Your PC is still paired. Every profile is there, with the same one starred."},
-      {"id":"02","title":"Edit without a stream","screen":"Both","steps":["In Control profiles, tap Edit gamepad layout.","Drag a button, resize another, then use Undo twice and Redo twice."],"expect":"The editor opens with your saved layout. Each tap of Undo or Redo changes one step."},
-      {"id":"03","title":"Leave without saving","screen":"Both","steps":["Change something and press Back. Choose Keep editing.","Press Back again and choose Discard. Open the editor once more."],"expect":"Keep editing returns to your change. After Discard, the layout is as it was."},
-      {"id":"04","title":"Try before saving","screen":"Both","steps":["Move a button and tap Try. Hold two buttons and move a stick.","Tap Done or press Back."],"expect":"The controls light up where the preview showed them. The names of what you hold appear at the top. Done brings you back to the same unsaved edit."},
-      {"id":"05","title":"Fold while editing","screen":"Both","steps":["Unfold, move one button and don’t save. Fold the phone, then unfold it.","Tap Undo, then Redo. Save."],"expect":"Your edit survives. Back on the first screen, everything sits exactly where you left it."}
+      {"id":"01","title":"Keep your current setup","screen":"N/A","steps":["Install the signed A3 tester over Arrow. Stop if Android asks to uninstall.","Open Settings → About, then Profiles → Control profiles."],"expect":"Arrow shows 1.1.0-a3. Your PC is still paired and every profile is there. Nothing has moved."},
+      {"id":"02","title":"Move and resize the picture","screen":"Both","steps":["In Control profiles, tap Edit gamepad layout. Tap Picture, swiping the tools sideways if needed.","Drag the picture, then drag a corner. Move it slowly past the middle and the edges."],"expect":"The picture keeps its proportions and lines up at the middle and edges. The buttons stay where they were, on top of the picture."},
+      {"id":"03","title":"Undo, Automatic and Discard","screen":"Unfolded","steps":["Tap Undo and Redo. Tap Automatic, then Undo.","Tap Try, then Done. Press Back and choose Discard. Open the editor again."],"expect":"Automatic resets only the picture. Try shows the same picture as the editor. After Discard, everything is as it was."},
+      {"id":"04","title":"One place per screen","screen":"Both","steps":["Unfolded, place the picture at the top left and save. Fold the phone and open the editor again.","Place the picture somewhere else and save. Unfold and look again."],"expect":"Each screen keeps its own picture. The line at the bottom says which layout and screen you are changing."}
     ]},
     {"name": "During a stream", "checks": [
-      {"id":"06","title":"Preview matches play","screen":"Both","steps":["Start Desktop with the profile you saved. Compare it with the editor.","Hide the gamepad. Open the stream menu → Controls → Edit gamepad. Move a button close to an edge, save and show the gamepad."],"expect":"The panel has the same height and shape in both. The button is where the preview showed it."},
-      {"id":"07","title":"Try sends nothing to the PC","screen":"Unfolded","steps":["Open the editor during the stream with a game or controller test page visible on the PC.","Tap Try, press buttons and move both sticks. Then tap Done and Cancel."],"expect":"The PC doesn’t react during Try. After you close the editor, the controls work normally and nothing is stuck."},
-      {"id":"08","title":"Interrupt a hold","screen":"Both","steps":["In Try, hold a button and pull down the notifications or fold the phone.","Return to Arrow."],"expect":"The button is released. Your unsaved edit is still there."},
-      {"id":"09","title":"Split screen","screen":"Unfolded","optional":true,"steps":["Put Arrow and another app side by side during a stream with a handheld profile.","Open the editor and compare it with the controls behind it."],"expect":"The picture and controls stay inside Arrow’s part of the screen. The preview has the same shape."},
-      {"id":"10","title":"Cover buttons","screen":"Unfolded","optional":true,"steps":["Open Edit cover during a stream. Tap Try and press each pad. Tap Done and Cancel.","Use the cover controls."],"expect":"Try shows your grip view. The cover controls work as before."}
+      {"id":"05","title":"Clicks land under your finger","screen":"Both","steps":["Start Desktop with a profile whose picture you moved. Use direct touch, not the trackpad.","Tap near all four corners of the picture and in the middle. Then tap the black space beside it."],"expect":"The picture is where the editor showed it. Every tap lands under your finger. The black space does nothing."},
+      {"id":"06","title":"Buttons over the picture","screen":"Unfolded","steps":["Place the picture under some buttons. Hold a button with one thumb and tap the desktop with the other hand.","Hold a button, slide onto the picture and lift."],"expect":"The button stays held while the desktop gets the tap. Sliding off a button never clicks the desktop, and nothing sticks."},
+      {"id":"07","title":"Type near the bottom","screen":"Both","steps":["With the picture in the lower half, click a text field near its bottom edge and open the phone keyboard.","Type a word, tap another spot while the keyboard is open, then close the keyboard."],"expect":"The screen moves so you can see what you type. Taps still land under your finger. Afterwards the picture is back in the same place."},
+      {"id":"08","title":"Edit, hide and fold in play","screen":"Both","steps":["Open the editor from the stream, move the picture and save.","Hide and show the gamepad. Fold and unfold the phone, then disconnect and reconnect."],"expect":"The video keeps running while you save. Classic keeps the picture when the gamepad is hidden, and Xbox handheld uses the whole screen. After folding or reconnecting, your picture is back."}
     ]},
     {"name": "This form", "checks": [
-      {"id":"11","title":"One-tap copy","screen":"N/A","steps":["Tap Copy Arrow A2 results once. Paste into an empty note.","Change a note on any check, copy again and paste again."],"expect":"Both pastes start with Arrow A2 results. The second one has your latest change. You never select any text."}
+      {"id":"09","title":"Copy, change, copy again","screen":"N/A","steps":["Tap Copy Arrow A3 results and paste into an empty note.","Type the word banana in this check’s note. Copy again and paste below the first one.","If banana is in the second paste, mark this Pass. Then copy once more and send that report."],"expect":"One tap copies each time, and the second paste has your change."}
+    ]},
+    {"name": "Extra hardware", "checks": [
+      {"id":"10","title":"Zoom a placed picture","screen":"Unfolded","optional":true,"steps":["In Classic, turn on Pan and zoom and pinch the picture larger. Turn it off and tap the desktop.","Turn it on again and pinch all the way back."],"expect":"Taps land under your finger while zoomed. Pinching back returns the picture to its own place."},
+      {"id":"11","title":"Mouse or pen","screen":"Unfolded","optional":true,"steps":["Click or draw near the corners of a moved picture, then in the black space beside it.","Drag from the picture out into the black space and let go."],"expect":"Clicks land under the pointer. The black space does nothing. The drag ends when you let go."},
+      {"id":"12","title":"Split screen","screen":"Unfolded","optional":true,"steps":["Put Arrow and another app side by side during a stream with a moved picture."],"expect":"The picture stays inside Arrow’s part of the screen and taps land under your finger."},
+      {"id":"13","title":"Controller and cover","screen":"Unfolded","optional":true,"steps":["Use a connected controller, then the cover buttons, with a moved picture."],"expect":"Both work as before."}
     ]}
   ]
 }

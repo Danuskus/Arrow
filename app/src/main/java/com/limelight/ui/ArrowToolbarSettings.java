@@ -144,6 +144,9 @@ public final class ArrowToolbarSettings {
     public void setLockRound(boolean value) { controls().edit().putBoolean("pad_round",value).apply(); }
     public void setXboxPreset(boolean value) { controls().edit().putBoolean("xbox_preset",value).apply(); }
     public int videoPercent() { return Math.max(40,Math.min(65,controls().getInt("video_percent",50))); }
+    /** Where the current profile and layout put the video on one kind of screen. Null is automatic. */
+    public ArrowPicture picture(String screen) {return ArrowPicture.load(profiles.front(profiles.active(),xboxPreset()),screen);}
+    public boolean hasPicture() {return !ArrowPicture.loadAll(profiles.front(profiles.active(),xboxPreset())).isEmpty();}
     public void setVideoPercent(int value) { controls().edit().putInt("video_percent",Math.max(40,Math.min(65,value))).apply(); }
     public List<ArrowShortcut> shortcuts() {
         List<ArrowShortcut> result = new ArrayList<>();

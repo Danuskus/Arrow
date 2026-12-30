@@ -99,7 +99,10 @@ Hold the **gamepad icon** or tap the controller gear to edit the gamepad. Hold t
 3. Choose **Properties** for one button to set width, height, X and Y in dp, adjust opacity, lock proportions or change visibility. Cover pads also support a circular shape. **Visibility** toggles controls directly. Use the row of labels to reach hidden or overlapping buttons.
 4. **Grid** offers 4, 8, 12, 16 and 24 dp spacing. The grid display and snap options for grid lines, centers, edges and matching sizes work independently. **Haptics** changes touch feedback on the screen being edited.
 5. Drag the dots on the editor strip to move it. Swipe tools sideways on narrow screens. **Undo** and **Redo** retain up to 30 changes per editing session. A drag counts as one change. **Reset** restores the selected layout in the draft and can be undone before saving.
-6. **Try** swaps the preview for the real controls from your draft. They light up and name what you hold, but nothing goes to the PC and nothing is saved. Tap **Done** or Back to continue editing. A USB controller that Arrow drives directly still reaches the PC during a stream.
+6. **Picture** moves the video. Drag it, or drag a corner to resize. It keeps its proportions unless you turn off **Video shape**. **Grid** turns snapping to centers and edges on or off. **Automatic** resets only the picture. The line below the preview names the layout and screen you are changing. Folded, unfolded, landscape and portrait each keep their own picture. Controls stay where they are, also on top of the video. The stream's resolution doesn't change.
+7. **Try** swaps the preview for the real controls from your draft. They light up and name what you hold, but nothing goes to the PC and nothing is saved. Tap **Done** or Back to continue editing. A USB controller that Arrow drives directly still reaches the PC during a stream.
+
+With direct touch, only the picture clicks the desktop. The black space around it does nothing. The trackpad works there too, except between the buttons of Xbox handheld. Hiding the gamepad gives Xbox handheld the whole screen. Classic keeps your picture.
 
 ## Add a custom button
 

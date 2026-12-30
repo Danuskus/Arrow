@@ -1,5 +1,56 @@
 # Arrow verification
 
+## 1.1.0-a3 picture placement
+
+Build 26 · **Not yet tested on a phone.** Use the [device checklist](app/src/debug/assets/arrow-tests.json). Design and provenance are in [picture placement](docs/picture-placement.md). Base `2d274711c7ec54a81e7a738f78633285ba3235a1`.
+
+### Input faults found in Build 25
+
+Each was reproduced on unmodified A2 code by sending touches through the stream screen's own views.
+
+| Fault | Effect | Now |
+| --- | --- | --- |
+| The touch area starts beside a camera, but positions were read as if it started at the screen's corner | Handheld clicks missed by the camera's width | Exact at nine points with a camera on the left, right, top or absent |
+| Android gives new fingers to the panel that already holds one | With a button held, a tap on the desktop never arrived | Each finger keeps the owner it landed on |
+| Positions beside the picture were moved to its edge | Black bars clicked the desktop | Nothing is sent |
+| Mouse drags ignored zoom | Drags landed elsewhere on a zoomed picture | One conversion for touch, pen and mouse |
+
+Also repaired: the pen's double-click tolerance compared two different coordinate systems on a moved picture. After hiding the handheld gamepad, a pinch could jump to an older zoom. Saving one control also wrote every control that had never been edited.
+
+### Editor and play compared
+
+The same edit was made by touch in the Picture tool, tried, saved and drawn by play's own layout. Try and play had 0 differing pixels in all four cases. Each row shows edit, Try and play. These are Android test renders with a gray stand-in for the video, and the editor's gear is left out of play.
+
+![Unfolded: handheld with a side camera, then Classic](docs/images/a3-unfolded.png)
+
+![Folded with a top camera, and a narrow phone](docs/images/a3-folded-narrow.png)
+
+### Checks
+
+The Android 15 test runtime is still unavailable here because Maven Central refuses the download. **These ran in a copy with Android 15 tests set to Android 13. The committed configurations still need a run.**
+
+| Check | Result |
+| --- | --- |
+| Debug suite, Android 13 | 288 of 289 passed |
+| Release suite, Android 13 | 278 of 279 passed |
+| Lint | 0 errors, 403 warnings, 395 in Build 25 |
+| Package comparison, keyboard bridge, 16 KB alignment | Passed |
+| Offline form in Chromium, including blocked access and edits during a delayed copy | Passed 5 times in a row |
+
+The one failure in both suites is `ControllerLightTest.burstKeepsOnlyLatestColorAndCloseCancelsPendingWork`, as in A1 and A2 on Android 13. It passed on Android 15 in the independent A2 run.
+
+Nine behaviors were broken on purpose. Seven were caught at once. One needed a new test for pressing a button during a drag, which now catches it. The last changed nothing, because a second rule also returns a zoomed picture to its place.
+
+### Limits and risks
+
+- **The keyboard needs the phone.** Arrow leaves the screen movement to Android and didn't change it. Tests cover a lifted window and a shrunken one. Android only lifts the screen when the picture fits above the keyboard, so a tall picture can stay put, as before.
+- **No test runs a whole stream.** Tests stop at what Arrow hands to the connection. Actual clicks in Windows, video during a save and reconnecting need the checklist.
+- A placed picture is resampled to its new size. Small ones have softer text.
+- In the gaming trackpad mode, speed follows the picture's size, so a small picture moves the cursor faster.
+- Unfolded and folded are told apart by screen shape. A nearly square tablet counts as unfolded.
+- A split window shares its place with the full screen of the same orientation.
+- Older Arrow versions import new profile files and ignore the pictures.
+
 ## 1.1.0-a2 editor foundation
 
 Build 25 · **10 passed, 0 issues, 0 skipped, 1 pending** in the [device checklist](app/src/debug/assets/arrow-tests.json).

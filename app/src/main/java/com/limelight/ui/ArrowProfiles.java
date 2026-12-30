@@ -161,6 +161,11 @@ public final class ArrowProfiles {
             }
             String custom=front(id,xbox).getString(ArrowCoverLayout.EXTRAS,"[]");
             out.put(ArrowCoverLayout.EXTRAS,ArrowCoverLayout.normalized(new JSONArray(custom)));
+            // Damaged places are left out, so the copy is automatic there. Older versions skip this field.
+            JSONObject pictures=new JSONObject();
+            for(java.util.Map.Entry<String,ArrowPicture> e:ArrowPicture.loadAll(front(id,xbox)).entrySet())
+                pictures.put(e.getKey(),e.getValue().json());
+            if(pictures.length()>0)out.put("pictures",pictures);
             o.put(xbox?"xbox":"classic",out);
             o.put(xbox?"xboxGrid":"classicGrid",ArrowGrid.from(c.getString(xbox?"grid_xbox":"grid_classic",null)).json());
         }
@@ -198,6 +203,11 @@ public final class ArrowProfiles {
             }
             if(source.has(ArrowCoverLayout.EXTRAS))dst.putString(ArrowCoverLayout.EXTRAS,
                     ArrowCoverLayout.normalized(source.getJSONArray(ArrowCoverLayout.EXTRAS)).toString());
+            if(source.has("pictures")){
+                JSONObject pictures=source.getJSONObject("pictures");
+                for(String screen:ArrowPicture.SCREENS)if(pictures.has(screen))
+                    dst.putString(ArrowPicture.PREFIX+screen,ArrowPicture.from(pictures.getJSONObject(screen)).json().toString());
+            }
             layouts.add(dst);
             c.putString("grid_"+key,ArrowGrid.from(data.getJSONObject(key+"Grid").toString()).json().toString());
         }

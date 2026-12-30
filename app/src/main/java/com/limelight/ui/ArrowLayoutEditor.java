@@ -22,7 +22,7 @@ public final class ArrowLayoutEditor extends ArrowStyle {
     private final Runnable switchProfiles;
     private final TextView hint;
     private final Button undo,redo,properties,arrange,assign;
-    private final Button[] modes=new Button[4];
+    private final Button[] modes=new Button[5];
     private final LinearLayout controls,header;
     private final TextView title;
     private final HorizontalScrollView labels,actionStrip;
@@ -32,13 +32,25 @@ public final class ArrowLayoutEditor extends ArrowStyle {
     private final TextView held;
     ArrowTryPanel trying;
     private float[] waiting;
+    private ArrowPlayLayout.Screen waitingScreen;
+    private final TextView scope;
+    private final LinearLayout actions;
+    private final Button automatic,shape;
     private AlertDialog pop;
     private boolean jump,committed;
     public boolean committed(){return committed;}
 
+    /** The gamepad and the video on one screen, as play divides it. */
+    public ArrowLayoutEditor(Activity activity,ArrowPlayLayout.Screen screen,float density,Runnable profiles){
+        this(activity,new ArrowBoard(activity,screen,density),profiles);
+    }
     public ArrowLayoutEditor(Activity activity,boolean rear,int width,int height,float density,Runnable profiles){
+        this(activity,new ArrowBoard(activity,rear,width,height,density),profiles);
+    }
+    private ArrowLayoutEditor(Activity activity,ArrowBoard draft,Runnable profiles){
         super(activity);
-        board=new ArrowBoard(a,rear,width,height,density);
+        board=draft;
+        final boolean rear=board.rear;
         switchProfiles=profiles;
         dialog=new Dialog(a,R.style.ArrowEditorTheme){
             @Override public void onBackPressed(){ requestExit(); }
@@ -94,10 +106,16 @@ public final class ArrowLayoutEditor extends ArrowStyle {
         androidx.appcompat.widget.TooltipCompat.setTooltipText(plus,plus.getContentDescription());
         bar.addView(plus);
         LinearLayout commands=layout(false);
-        String[] names={"Select","Move","Resize","Visibility"};
+        String[] names={"Select","Move","Resize","Visibility",a.getString(R.string.ar_picture)};
         for(int i=0;i<names.length;i++){
             final ArrowBoard.Mode mode=ArrowBoard.Mode.values()[i];
-            modes[i]=button(names[i],()->{board.setMode(mode);refresh();});
+            modes[i]=button(names[i],()->{
+                boolean window=board.mode==ArrowBoard.Mode.PICTURE || mode==ArrowBoard.Mode.PICTURE;
+                board.setMode(mode);
+                // The preview shows the whole window only while the picture moves.
+                if(window)canvas.refit();
+                refresh();
+            });
             add(commands,modes[i]);
         }
         add(commands,button("Grid",this::grid));
@@ -119,14 +137,20 @@ public final class ArrowLayoutEditor extends ArrowStyle {
             if(r-l!=or-ol||b-t!=ob-ot) {bar.setTranslationX(0);bar.setTranslationY(0);}
         });
 
+        modes[ArrowBoard.Mode.PICTURE.ordinal()].setVisibility(board.screen==null?View.GONE:View.VISIBLE);
+        scope=text("",13,TEXT);scope.setPadding(dp(8),dp(10),dp(8),dp(10));scope.setTag("scope");
         controls=layout(false);labels=strip(controls);root.addView(labels);
-        LinearLayout actions=layout(false);
+        actions=layout(false);
         assign=button("Assign",()->editButton(false));add(actions,assign);
         properties=button("Properties",this::properties);add(actions,properties);
         arrange=button("Arrange",this::arrange);add(actions,arrange);
         if(rear){
             add(actions,button("Fit pads",this::fitPads));
         }
+        automatic=button(a.getString(R.string.ar_picture_auto),()->{board.automaticPicture();refresh();});
+        automatic.setTag("picture.auto");add(actions,automatic);
+        shape=button(a.getString(R.string.ar_picture_shape),()->{board.setFreeShape(!board.freeShape);refresh();});
+        shape.setTag("picture.shape");add(actions,shape);
         add(actions,button("Haptics",this::haptics));
         add(actions,button("Profiles",this::profiles));
         add(actions,button("Reset",this::reset));
@@ -152,16 +176,25 @@ public final class ArrowLayoutEditor extends ArrowStyle {
     public void retarget(int width,int height,float density){
         if(board.rear||width<2||height<2)return;
         waiting=new float[]{width,height,density};
+        waitingScreen=null;
+        moveIfWaiting();
+    }
+    public void retarget(ArrowPlayLayout.Screen screen,float density){
+        if(board.rear||!screen.usable())return;
+        waiting=new float[]{screen.panel.width(),screen.panel.height(),density};
+        waitingScreen=screen;
         moveIfWaiting();
     }
     private void moveIfWaiting(){
         if(waiting==null || (pop!=null&&pop.isShowing()))return;
         float[] to=waiting;waiting=null;
-        if(board.state.on(to[0]/to[2],to[1]/to[2],to[2]))return;
+        ArrowPlayLayout.Screen screen=waitingScreen;waitingScreen=null;
+        if(board.state.on(to[0]/to[2],to[1]/to[2],to[2]) && (screen==null || screen.same(board.screen)))return;
         boolean resume=trying!=null;
         stopTry();
         canvas.cancelGesture();
-        board.retarget((int)to[0],(int)to[1],to[2]);
+        if(screen!=null)board.retarget(screen,to[2]);
+        else board.retarget((int)to[0],(int)to[1],to[2]);
         canvas.refit();
         refresh();
         if(resume)toggleTry();
@@ -254,11 +287,28 @@ public final class ArrowLayoutEditor extends ArrowStyle {
                         "Tap controls to select them, then choose Move, Resize or Arrange";
                 break;
             case RESIZE:tip=board.match<0?"Drag to scale, or tap the control to resize then a reference":"Tap the control whose size you want to copy";break;
+            case PICTURE:tip=a.getString(board.freeShape?R.string.ar_picture_tip_free:R.string.ar_picture_tip);break;
             case VISIBILITY:tip="Tap to show or hide. Hidden controls have an ×.";break;
             default:tip=(board.rear?"Grip view  ·  ":"")+"Drag to move  ·  Tap Select to edit a group";break;
         }
         hint.setText(board.profiles.activeName()+"   /   "+tip);
         controls.removeAllViews();
+        boolean picture=board.mode==ArrowBoard.Mode.PICTURE;
+        // The picture has its own actions. The others work on a selected control.
+        for(int i=0;i<actions.getChildCount();i++){
+            View v=actions.getChildAt(i);
+            if(v==assign)continue;
+            v.setVisibility((v==automatic||v==shape)==picture?View.VISIBLE:View.GONE);
+        }
+        if(picture){
+            assign.setVisibility(View.GONE);
+            enabled(automatic,board.picture()!=null);
+            style(shape,!board.freeShape);
+            scope.setText(scope());
+            controls.addView(scope);
+            canvas.invalidate();
+            return;
+        }
         for(int i=0;i<board.count();i++){
             final int which=i;
             ArrowBoard.Item item=board.item(i);
@@ -271,11 +321,22 @@ public final class ArrowLayoutEditor extends ArrowStyle {
         }
         canvas.invalidate();
     }
+    /** Which layout and screen a picture is saved for, in plain words. */
+    private String scope(){
+        boolean open=board.screen.key.startsWith("open_"),land=board.screen.key.endsWith("land");
+        boolean folds=android.os.Build.VERSION.SDK_INT>=android.os.Build.VERSION_CODES.R &&
+                a.getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_SENSOR_HINGE_ANGLE);
+        String place=a.getString(land?R.string.ar_landscape:R.string.ar_portrait);
+        if(folds)place=a.getString(open?R.string.ar_unfolded:R.string.ar_folded)+" · "+place;
+        return a.getString(R.string.ar_picture_scope,board.profiles.activeName(),
+                a.getString(board.xbox?R.string.ar_handheld:R.string.ar_classic),place);
+    }
     private void confirm(String question,String yes,Runnable done){
         pop=new AlertDialog.Builder(a).setMessage(question).setPositiveButton(yes,(d,i)->done.run()).setNegativeButton("Cancel",null).show();
     }
     private void reset(){
-        confirm("Restore the default layout on this screen only? You can undo this before saving.","Reset",()->{board.reset();refresh();});
+        confirm(board.rear?"Restore the default layout on this screen only? You can undo this before saving.":
+                "Restore the default controls and the automatic picture on this screen only? You can undo this before saving.","Reset",()->{board.reset();refresh();});
     }
     private void profiles(){
         Runnable go=()->{jump=true;dialog.dismiss();};

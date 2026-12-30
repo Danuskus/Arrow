@@ -2,7 +2,6 @@ package com.limelight.ui;
 
 import android.app.Activity;
 import android.content.res.Configuration;
-import android.graphics.Point;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -44,12 +43,16 @@ public final class ArrowOfflineEditor extends Activity {
         if(isFinishing()||isDestroyed()||root.getWidth()<2||root.getHeight()<2)return;
         if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.N && isInPictureInPictureMode())return;
         ArrowToolbarSettings settings=new ArrowToolbarSettings(this);
-        Point area=ArrowPlayLayout.controlsSize(root,settings.xboxPreset(),settings.videoPercent());
+        // The window has the stream's shape, and the picture the shape Arrow asks the PC for.
+        double aspect=(double)shape.width/shape.height;
+        boolean stretch=prefs.videoScaleMode==PreferenceConfiguration.ScaleMode.STRETCH;
+        ArrowPlayLayout.Screen screen=ArrowPlayLayout.screen(root,settings.xboxPreset(),settings.videoPercent(),aspect,
+                stretch?0:aspect,prefs.videoScaleMode==PreferenceConfiguration.ScaleMode.FILL,prefs.alignDisplayTopCenter);
         float density=getResources().getDisplayMetrics().density;
         if(editor==null){
-            editor=new ArrowLayoutEditor(this,false,area.x,area.y,density,()->{});
+            editor=new ArrowLayoutEditor(this,screen,density,()->{});
             editor.show(this::finish);
-        }else editor.retarget(area.x,area.y,density);
+        }else editor.retarget(screen,density);
     }
     @Override public void onConfigurationChanged(Configuration changed){
         super.onConfigurationChanged(changed);
