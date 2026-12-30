@@ -63,6 +63,10 @@ public final class AnalogStick extends VirtualControllerElement {
         canvas.drawCircle(knobX, knobY, knobRadius, paint);
     }
 
+    @Override public boolean hit(float x, float y) {
+        return floating || Math.hypot(x - centerX, y - centerY) <= radius;
+    }
+
     private void update(float x, float y, long time) {
         float dx = x - centerX, dy = y - centerY;
         float distance = (float)Math.hypot(dx, dy);

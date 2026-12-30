@@ -81,7 +81,7 @@ public final class ArrowFrontButtons {
         state=null;
     }
 
-    private final class ButtonView extends View {
+    private final class ButtonView extends View implements ArrowTouchTarget {
         final Pad pad;
         final int index;
         final RectF box=new RectF();
@@ -97,6 +97,7 @@ public final class ArrowFrontButtons {
                     +" · "+pad.mode().name());
             setTag("custom."+i);
         }
+        @Override public boolean hit(float x,float y){return pad.contains(box,x,y);}
         void update(){
             boolean active=state.active(index);
             if(isSelected()!=active){setSelected(active);invalidate();}

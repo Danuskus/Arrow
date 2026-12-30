@@ -34,38 +34,48 @@ final class ArrowBoard {
             return Math.abs(box.left-o.box.left)<.01f && Math.abs(box.top-o.box.top)<.01f
                     && Math.abs(box.right-o.box.right)<.01f && Math.abs(box.bottom-o.box.bottom)<.01f;
         }
-        boolean same(Item o){
+        /** Everything except how it looks. */
+        boolean sameUse(Item o){
             return id==o.id && sameBox(o) && visible==o.visible && round==o.round && lock==o.lock && square==o.square
                     && custom==o.custom && behavior==o.behavior && symbol==o.symbol && caption.equals(o.caption)
-                    && opacity==o.opacity && key==o.key && (shortcut==null?o.shortcut==null:o.shortcut!=null
+                    && key==o.key && (shortcut==null?o.shortcut==null:o.shortcut!=null
                     && shortcut.label.equals(o.shortcut.label) && shortcut.chord.equals(o.shortcut.chord));
         }
+        boolean same(Item o){return sameUse(o) && opacity==o.opacity && color==o.color;}
         static Item from(int id,ArrowCoverLayout.Pad p,float width,float height){
             Item item=new Item(id,p.box(width,height,false),"");
+            item.keep(p);
             item.custom=true;
             item.key=p.key;item.shortcut=p.shortcut;item.round=p.round;item.square=p.square;
-            item.lock=p.locked||p.round||p.square;item.visible=p.visible;item.opacity=p.opacity;
+            item.lock=p.locked||p.round||p.square;item.visible=p.visible;item.opacity=p.opacity;item.color=p.color;
             item.caption=p.caption;item.symbol=p.symbol;item.behavior=p.mode();
             return item;
         }
         ArrowCoverLayout.Pad pad(float width,float height){
             ArrowCoverLayout.Pad p=new ArrowCoverLayout.Pad(key,0,0,0,0);
             p.shortcut=shortcut;p.round=round;p.square=square;p.visible=visible;
-            p.opacity=opacity;p.locked=lock;p.symbol=symbol;p.caption=caption;
-            p.behavior=behavior;p.place(box,width,height);
+            p.opacity=opacity;p.color=color;p.locked=lock;p.symbol=symbol;p.caption=caption;
+            p.behavior=behavior;
+            // Untouched, it keeps its exact numbers. Working them out again from the preview would drift.
+            if(stored!=null && stored.round==round && stored.square==square && box.equals(storedBox))p.placeLike(stored);
+            else p.place(box,width,height);
             return p;
         }
+        private ArrowCoverLayout.Pad stored;
+        private RectF storedBox;
+        void keep(ArrowCoverLayout.Pad p){stored=p;storedBox=new RectF(box);}
         boolean fixed(){return custom && (round || square);}
         int opacity=100;
+        ArrowTint color=ArrowTint.ORIGINAL;
         Key key;
         ArrowShortcut shortcut;
         Item(int id,RectF box,String name) {this.id=id;this.box=box;this.name=name;}
         String label() {return !caption.isEmpty()?caption:shortcut!=null ? shortcut.label : key!=null ? key.label : name;}
         Item copy() {
             Item to=new Item(id,new RectF(box),name);
-            to.visible=visible;to.round=round;to.lock=lock;to.opacity=opacity;
+            to.visible=visible;to.round=round;to.lock=lock;to.opacity=opacity;to.color=color;
             to.key=key;to.shortcut=shortcut;
-            to.square=square;to.custom=custom;to.symbol=symbol;to.behavior=behavior;to.caption=caption;to.nudged=nudged;
+            to.square=square;to.custom=custom;to.symbol=symbol;to.behavior=behavior;to.caption=caption;to.nudged=nudged;to.stored=stored;to.storedBox=storedBox;
             return to;
         }
     }
@@ -73,6 +83,8 @@ final class ArrowBoard {
         final List<Item> items=new ArrayList<>();
         ArrowGrid grid=new ArrowGrid();
         boolean haptics;
+        /** A look for the profile's other layouts, written with this one on Save. Null when there is none. */
+        ArrowRestyle others;
         /** Places of the video by screen. A screen without one is automatic. Values never change. */
         java.util.Map<String,ArrowPicture> pictures=new java.util.TreeMap<>();
         /** The panel these positions belong to. */
@@ -82,7 +94,7 @@ final class ArrowBoard {
         boolean on(float w,float h,float density){return this.w==w && this.h==h && this.density==density;}
         boolean same(State o){
             if(items.size()!=o.items.size() || haptics!=o.haptics || !grid.same(o.grid)
-                    || !ArrowPicture.same(pictures,o.pictures))return false;
+                    || !ArrowPicture.same(pictures,o.pictures) || !ArrowRestyle.same(others,o.others))return false;
             for(int i=0;i<items.size();i++)if(!items.get(i).same(o.items.get(i)))return false;
             return true;
         }
@@ -90,7 +102,7 @@ final class ArrowBoard {
             State out=new State();
             out.w=w;out.h=h;out.density=density;out.source=source;
             for(Item i:items) out.items.add(i.copy());
-            out.grid=grid.copy();out.haptics=haptics;
+            out.grid=grid.copy();out.haptics=haptics;out.others=others;
             out.pictures=new java.util.TreeMap<>(pictures);
             return out;
         }
@@ -176,6 +188,8 @@ final class ArrowBoard {
     private State load(boolean defaults) {
         State out=new State();
         out.w=w;out.h=h;out.density=density;
+        // A reset is for this layout. A look waiting for the others stays.
+        if(defaults)out.others=state.others;
         if (rear) {
             ArrowCoverLayout cover=defaults?new ArrowCoverLayout():ArrowCoverLayout.load(context);
             out.haptics=cover.haptics;out.grid=cover.grid;
@@ -190,6 +204,7 @@ final class ArrowBoard {
             VirtualController pad=new VirtualController(null,panel,context);
             pad.refreshLayout(!defaults);
             SharedPreferences saved=profiles.front(profile,xbox);
+            ArrowStyles styles=defaults?new ArrowStyles():ArrowStyles.load(saved);
             if(!defaults)out.pictures=ArrowPicture.loadAll(saved);
             else {
                 // A reset is for this screen. Other screens keep what the draft has.
@@ -204,7 +219,7 @@ final class ArrowBoard {
                 Item item=new Item(id,rect,id<LABELS.length?LABELS[id]:"Touch");
                 item.nudged=Math.abs(rect.left-p.leftMargin/density)>.51f || Math.abs(rect.top-p.topMargin/density)>.51f
                         || Math.abs(rect.width()-p.width/density)>.51f || Math.abs(rect.height()-p.height/density)>.51f;
-                item.visible=v.enabled;item.opacity=Math.round(v.getAlpha()*100);
+                item.visible=v.enabled;item.opacity=v.opacity();item.color=styles.color(id);
                 item.round=(id>=6&&id<=9)||id==12||id==13;
                 item.lock=(defaults||settings.lockRound())&&(item.round||id==1);
                 if(!defaults) try {
@@ -225,6 +240,21 @@ final class ArrowBoard {
     }
     String save() {
         if(!profiles.active().equals(profile)) return "Profile changed. Reopen the editor.";
+        List<SharedPreferences.Editor> others=new ArrayList<>();
+        try {
+            if(state.others!=null)others=state.others.edits(profiles,profile,rear,xbox);
+        } catch(JSONException e) {return "Could not save the layout.";}
+        String problem=saveThis();
+        if(problem!=null)return problem;
+        for(SharedPreferences.Editor e:others)e.apply();
+        restyled|=state.others!=null;
+        state.others=null;
+        base=state.copy();
+        return null;
+    }
+    /** Whether a save also changed how the profile's other layouts look. */
+    boolean restyled;
+    private String saveThis() {
         if(rear) {
             ArrowCoverLayout cover=new ArrowCoverLayout();
             cover.grid=state.grid;cover.haptics=state.haptics;
@@ -242,11 +272,11 @@ final class ArrowBoard {
                 cover.pads[n]=i.pad(w,h);
             }
             cover.save(context);
-            base=state.copy();
         } else try {
             SharedPreferences saved=profiles.front(profile,xbox);
             SharedPreferences.Editor e=saved.edit();
             org.json.JSONArray extra=new org.json.JSONArray();
+            ArrowStyles before=ArrowStyles.load(saved),styles=ArrowStyles.load(saved);
             for(Item i:state.items) {
                 if(i.custom){
                     extra.put(ArrowCoverLayout.writePad(i.pad(w,h)));
@@ -258,10 +288,17 @@ final class ArrowBoard {
                 JSONObject kept=old==null?null:stored(saved,i.id);
                 // The same goes for one that was never saved. It keeps the default for each screen.
                 if(old!=null && i.same(old) && (kept!=null || !saved.contains(""+i.id) && !old.nudged))continue;
+                // A new look alone doesn't give it a place either.
+                if(old!=null && i.sameUse(old) && !saved.contains(""+i.id) && !old.nudged){
+                    styles.put(i.id,i.color,i.opacity);
+                    continue;
+                }
+                styles.put(i.id,i.color,100);
                 JSONObject o=kept!=null && i.sameBox(old)?kept:place(i);
                 o.put("ENABLED",i.visible).put("OPACITY",i.opacity).put("LOCK",i.lock);
                 e.putString(""+i.id,o.toString());
             }
+            styles.save(e,before);
             // Moving only the picture must not rewrite a button.
             if(!sameCustom())e.putString(ArrowCoverLayout.EXTRAS,extra.toString());
             for(String key:ArrowPicture.SCREENS){
@@ -276,7 +313,6 @@ final class ArrowBoard {
             if(!state.grid.same(base.grid))options.putString(xbox?"grid_xbox":"grid_classic",state.grid.json().toString());
             options.apply();
         } catch(JSONException e) {return "Could not save the layout.";}
-        base=state.copy();
         return null;
     }
     private boolean sameCustom(){
@@ -312,7 +348,7 @@ final class ArrowBoard {
         try {
             for(Item i:state.items) {
                 if(i.custom)draft.pads.add(i.pad(w,h));
-                else draft.elements.put(""+i.id,place(i).put("ENABLED",i.visible).put("OPACITY",i.opacity));
+                else draft.elements.put(""+i.id,place(i).put("ENABLED",i.visible).put("OPACITY",i.opacity).put("COLOR",i.color.wire));
             }
         } catch(JSONException impossible) {throw new IllegalStateException(impossible);}
         return draft;
@@ -371,7 +407,7 @@ final class ArrowBoard {
         int width=Math.round(to.w*to.density),height=Math.round(to.h*to.density);
         for(int n=0;n<to.items.size();n++){
             Item i=to.items.get(n);
-            if(i.custom){i.box=i.pad(from.w,from.h).box(to.w,to.h,false);continue;}
+            if(i.custom){ArrowCoverLayout.Pad p=i.pad(from.w,from.h);i.box=p.box(to.w,to.h,false);i.keep(p);continue;}
             // An untouched control lands where play puts the saved one.
             if(n<saved.items.size() && i.sameBox(saved.items.get(n))){i.box=new RectF(fresh.items.get(n).box);continue;}
             RectF b=i.box;float d=from.density;
@@ -401,22 +437,77 @@ final class ArrowBoard {
         if(index<0)return null;
         if(rear)return item(index).copy();
         float size=Math.min(52,Math.min(w,h));
+        Item i=new Item(100+index,free(size,size,w/2,h/2),"");
+        i.key=Key.A;i.round=i.lock=i.custom=true;i.behavior=ArrowCoverLayout.Mode.HOLD;
+        return i;
+    }
+    /** The clear space nearest to a point. Without any, the place that covers the least. */
+    private RectF free(float width,float height,float nearX,float nearY){
         RectF best=null;
         float lowest=Float.MAX_VALUE;
-        // Prefer clear space near the center. Keep the editor gear reachable.
-        for(float y=size/2;y<=h-size/2;y+=12)for(float x=size/2;x<=w-size/2;x+=12){
-            RectF r=ArrowSnap.fit(x,y,size,size,w,h);
-            float cost=(float)Math.hypot(x-w/2,y-h/2);
-            if(r.top<42 && (xbox?Math.abs(x-w/2)<size: r.left<50))cost+=10000;
+        // Keep the editor gear reachable.
+        for(float y=height/2;y<=h-height/2;y+=12)for(float x=width/2;x<=w-width/2;x+=12){
+            RectF r=ArrowSnap.fit(x,y,width,height,w,h);
+            float cost=(float)Math.hypot(x-nearX,y-nearY);
+            if(r.top<42 && (xbox?Math.abs(x-w/2)<Math.max(52,width/2+26): r.left<50))cost+=10000;
             for(Item other:state.items)if(other.visible && RectF.intersects(r,other.box)){
                 RectF crop=new RectF(r);crop.intersect(other.box);
                 cost+=500+crop.width()*crop.height();
             }
             if(cost<lowest){best=r;lowest=cost;}
         }
-        Item i=new Item(100+index,best==null?ArrowSnap.fit(w/2,h/2,size,size,w,h):best,"");
-        i.key=Key.A;i.round=i.lock=i.custom=true;i.behavior=ArrowCoverLayout.Mode.HOLD;
-        return i;
+        return best==null?ArrowSnap.fit(nearX,nearY,width,height,w,h):best;
+    }
+    boolean canDuplicate(){return !rear && selection.size()==1 && item(first()).custom;}
+    /** Copies a custom front button next to it and selects the copy. False when the layout is full. */
+    boolean duplicate(){
+        int index=freeSlot();
+        if(!canDuplicate()||index<0)return false;
+        Item from=item(first());
+        Item to=new Item(100+index,free(from.box.width(),from.box.height(),from.box.centerX(),from.box.centerY()),from.name);
+        to.key=from.key;to.shortcut=from.shortcut;to.behavior=from.behavior;
+        to.symbol=from.symbol;to.caption=from.caption;
+        to.round=from.round;to.square=from.square;to.lock=from.lock;to.custom=true;
+        to.opacity=from.opacity;to.color=from.color;
+        applyButton(index,to);
+        return true;
+    }
+
+    /** The color the selection shares, or null when it is mixed or empty. */
+    ArrowTint color(){
+        ArrowTint found=null;
+        for(int n:selection){
+            if(found!=null && found!=item(n).color)return null;
+            found=item(n).color;
+        }
+        return found;
+    }
+    /** The opacity the selection shares, or -1. */
+    int opacity(){
+        int found=-1;
+        for(int n:selection){
+            if(found>=0 && found!=item(n).opacity)return -1;
+            found=item(n).opacity;
+        }
+        return found;
+    }
+    void setColor(ArrowTint color){edit(()->{for(int n:selection)item(n).color=color;});}
+    void originalStyle(){edit(()->{for(int n:selection){item(n).color=ArrowTint.ORIGINAL;item(n).opacity=100;}});}
+    /** One slider drag, from here to {@link #end}. */
+    void beginOpacity(){end(true);before=state.copy();}
+    /** Ignored once something else ended the drag. */
+    void dragOpacity(int percent){if(before!=null)for(int n:selection)item(n).opacity=percent;}
+    boolean editing(){return before!=null;}
+    /** Gives every control in the profile the look the selection shares. A mixed property stays as it is. */
+    ArrowRestyle everywhere(){return new ArrowRestyle(color(),opacity());}
+    void restyle(ArrowRestyle look){
+        edit(()->{
+            for(Item i:state.items){
+                if(look.color!=null)i.color=look.color;
+                if(look.opacity>=0)i.opacity=look.opacity;
+            }
+            state.others=look.after(state.others);
+        });
     }
     void applyButton(int index,Item draft){
         edit(()->{
@@ -451,10 +542,10 @@ final class ArrowBoard {
         undo.addLast(previous);redo.clear();match=-1;
     }
     boolean dirty(){return !state.same(base);}
-    void edit(Runnable mutation){State old=state.copy();mutation.run();record(old);}
+    void edit(Runnable mutation){end(true);State old=state.copy();mutation.run();record(old);}
     void reset(){edit(()->state=load(true));select(0);}
-    void undo(){if(!undo.isEmpty()){redo.addLast(state);state=undo.removeLast();afterHistory();}}
-    void redo(){if(!redo.isEmpty()){undo.addLast(state);state=redo.removeLast();afterHistory();}}
+    void undo(){end(true);if(!undo.isEmpty()){redo.addLast(state);state=undo.removeLast();afterHistory();}}
+    void redo(){end(true);if(!redo.isEmpty()){undo.addLast(state);state=redo.removeLast();afterHistory();}}
     RectF bounds(State s) {
         RectF b=new RectF();
         for(int n:selection)b.union(s.items.get(n).box);

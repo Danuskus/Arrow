@@ -422,6 +422,7 @@ public class VirtualControllerConfigurationLoader {
             JSONObject data = draft.get(""+element.elementId);
             if (data != null) try {
                 element.loadConfiguration(data);
+                element.setTint(com.limelight.ui.ArrowTint.from(data.optString("COLOR")));
             } catch (JSONException e) { throw new IllegalStateException(e); }
         }
     }
@@ -429,7 +430,11 @@ public class VirtualControllerConfigurationLoader {
     public static void loadFromPreferences(final VirtualController controller, final Context context) {
         SharedPreferences pref = com.limelight.ui.ArrowProfiles.front(context,controller.isArrowPreset());
 
+        com.limelight.ui.ArrowStyles styles = com.limelight.ui.ArrowStyles.load(pref);
+
         for (VirtualControllerElement element : controller.getElements()) {
+            element.setTint(styles.color(element.elementId));
+            element.setRestOpacity(styles.opacity(element.elementId));
             String prefKey = ""+element.elementId;
 
             String jsonConfig = pref.getString(prefKey, null);

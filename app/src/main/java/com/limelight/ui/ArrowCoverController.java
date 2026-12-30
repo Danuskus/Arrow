@@ -32,6 +32,8 @@ public final class ArrowCoverController {
         void onStatusChanged();
         void onShortcut(ArrowShortcut shortcut);
         default ArrowKeySender keys(){return null;}
+        /** A saved cover edit also changed how the front layouts look. */
+        default void onRestyled(){}
     }
     private static final WindowAreaCapability.Operation PRESENT=WindowAreaCapability.Operation.OPERATION_PRESENT_ON_AREA;
     private final Activity activity;
@@ -202,7 +204,11 @@ public final class ArrowCoverController {
         releaseContacts();
         if (pad != null) pad.setEnabled(false);
         editor = new ArrowLayoutEditor(activity,true,width,height,density,profiles);
-        editor.show(() -> {editor=null;reload();});
+        editor.show(() -> {
+            boolean restyled=editor!=null && editor.restyled();
+            editor=null;reload();
+            if(restyled)sink.onRestyled();
+        });
     }
     public String report() {
         return "Arrow cover controls\n"+Build.MANUFACTURER+" "+Build.MODEL+", Android "+Build.VERSION.RELEASE+

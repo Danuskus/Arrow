@@ -186,11 +186,18 @@ public class DigitalPad extends VirtualControllerElement {
         canvas.translate(-w / 2f, -h / 2f);
         icon.setBounds(mx, my, w - mx, h - my);
         icon.setAlpha(Color.alpha(normalColor));
+        icon.setColorFilter(tint.filter(direction != DIGITAL_PAD_DIRECTION_NO_DIRECTION));
         icon.draw(canvas);
         canvas.restoreToCount(saved);
     }
 
+    @Override public void pose(boolean held) {
+        direction = held ? DIGITAL_PAD_DIRECTION_UP : DIGITAL_PAD_DIRECTION_NO_DIRECTION;
+        light(held);
+    }
+
     private void newDirectionCallback(int direction) {
+        light(direction != DIGITAL_PAD_DIRECTION_NO_DIRECTION);
         _DBG("direction: " + direction);
 
         // notify listeners
