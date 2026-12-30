@@ -92,13 +92,14 @@ Use the D-pad and A to select. B goes back. The bumpers change tabs. The last ma
 
 ## Edit the gamepad or cover
 
-Hold the **gamepad icon** or tap the controller gear to edit the gamepad. Hold the **folding screen icon** to edit the rear controls. Both editors also open from the floating settings. The editor works on a draft and releases held touch inputs. Tap **Save** to apply changes. With unsaved changes, **Cancel** or Back asks whether to **Keep editing** or **Discard**. Switching profiles also asks before discarding changes.
+Hold the **gamepad icon** or tap the controller gear to edit the gamepad. Hold the **folding screen icon** to edit the rear controls. Both editors also open from the floating settings. To edit without a PC, open **Settings → Profiles → Control profiles** and tap **Edit gamepad layout**. That opens the selected profile in a window shaped like the stream. The editor works on a draft and releases held touch inputs. Tap **Save** to apply changes. With unsaved changes, **Cancel** or Back asks whether to **Keep editing** or **Discard**. Switching profiles also asks before discarding changes.
 
 1. Drag in **Move** to reposition a button. To move a group, choose **Select**, tap the buttons, choose **Move** and drag one of them. **Resize** scales a group together.
 2. For a quick size match in **Resize**, tap the button to change and then the reference. For several buttons, choose **Select** and tap the reference first. If you selected A first, select the remaining buttons and choose **Arrange → Match size to A (first selection)**. Arrange also aligns rows and columns, spaces controls evenly and mirrors a group.
 3. Choose **Properties** for one button to set width, height, X and Y in dp, adjust opacity, lock proportions or change visibility. Cover pads also support a circular shape. **Visibility** toggles controls directly. Use the row of labels to reach hidden or overlapping buttons.
 4. **Grid** offers 4, 8, 12, 16 and 24 dp spacing. The grid display and snap options for grid lines, centers, edges and matching sizes work independently. **Haptics** changes touch feedback on the screen being edited.
 5. Drag the dots on the editor strip to move it. Swipe tools sideways on narrow screens. **Undo** and **Redo** retain up to 30 changes per editing session. A drag counts as one change. **Reset** restores the selected layout in the draft and can be undone before saving.
+6. **Try** swaps the preview for the real controls from your draft. They light up and name what you hold, but nothing goes to the PC and nothing is saved. Tap **Done** or Back to continue editing. A USB controller that Arrow drives directly still reaches the PC during a stream.
 
 ## Add a custom button
 
@@ -128,7 +129,7 @@ From the PC list, open **Settings → Profiles → Control profiles**. Tap a pro
 
 ### Interruptions
 
-When the stream window loses focus or Arrow pauses, Arrow releases custom holds and toggles and clears queued keyboard text. Check the last line before continuing an interrupted paste. When a live editor resizes, it keeps completed moves and undo history and drops an unfinished drag. Save before leaving a stream. Android can close an activity when you fold the phone.
+When the stream window loses focus or Arrow pauses, Arrow releases custom holds and toggles and clears queued keyboard text. Check the last line before continuing an interrupted paste. When you fold or rotate during an edit, the preview takes the shape play will use. It keeps completed moves and undo history and drops an unfinished drag. Folding back restores the first screen's positions exactly. Save before leaving a stream. Android can close an activity when you fold the phone.
 
 ## Floating controls
 
@@ -152,15 +153,15 @@ For cover diagnostics, open **Session → Cover status**. The panel uses Jetpack
 
 ## Release checks for testers
 
-RC1 uses the standalone HTML test form. Open it in your browser, mark the checks and copy or save your results. No report is sent automatically. Check the in-place update, release interface, local network mode, game controls and recovery after interruption. Skip fresh pairing unless a separate device or Android user is available. Keep the original installation intact.
+Each tester comes with a standalone HTML test form. Open it in your browser, mark the checks and tap **Copy Arrow A2 results**, named after the build. No report is sent automatically. Check the in-place update, release interface, local network mode, game controls and recovery after interruption. Skip fresh pairing unless a separate device or Android user is available. Keep the original installation intact.
 
 Developers can also run the checks from a debug build under **Settings → Diagnostics → Release checklist**. Only a release build can verify the absence of that entry.
 
 The public release omits the checklist activity, questions, results and settings entry. Performance information, diagnostic logs and the tutorial remain available.
 
-For testing during a live stream, open the portable HTML form on a second device or on your PC before connecting. It has the same checks. Save or copy results from the browser where you filled it out. The app and browser keep separate answers. Some browsers restrict storage for local files, so check the footer before closing the form.
+For testing during a live stream, open the portable HTML form on a second device or on your PC before connecting. It has the same checks. Copy results from the browser where you filled it out. The app and browser keep separate answers. Some browsers restrict storage for local files, so check the footer before closing the form.
 
-For each development build, update `app/src/debug/assets/arrow-tests.json`. Use stable identifiers for repeat checks and describe exactly what to press and what to expect. Mark optional hardware or existing setups explicitly. The unit tests check the version, steps, unique identifiers and expected outcomes. Run `python3 tools/make_release_form.py build` to generate the matching offline HTML file. Open that file on a phone and desktop and verify saving, export and reset before packaging.
+For each development build, update `app/src/debug/assets/arrow-tests.json`. Use stable identifiers for repeat checks and describe exactly what to press and what to expect. Mark optional hardware or existing setups explicitly. Keep `version` and `build` equal to the Gradle values. The unit tests check the version, steps, unique identifiers and expected outcomes. Run `python3 tools/make_release_form.py build` to generate the matching offline HTML file. Then run `python3 tools/check_release_form.py` on that file. It needs Playwright and tests one-tap copying, reloads, sizes and the match with the app's report. Open the file on a phone and paste once before packaging.
 
 See [the roadmap](ROADMAP.md) for upcoming device checks and release plans.
 

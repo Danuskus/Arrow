@@ -89,7 +89,7 @@ Find the first mismatch before choosing a fix. If the dimensions agree, check te
 
 ### 2. Editor and local picture placement
 
-[Current assignment — A2, Build 25](docs/A2.md). [A1 device results](VALIDATION.md) are recorded.
+[Current assignment — A2, Build 25](docs/A2.md). It is implemented and awaits independent review and device checks. [A1 and A2 results](VALIDATION.md) are recorded.
 
 First reproduce the preview height discrepancy with the gamepad hidden. Compare the editor and live session with system bars visible and hidden. Use the same usable bounds for preview, rendering and input mapping.
 

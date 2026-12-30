@@ -21,7 +21,7 @@ python3 tools/verify_build_variants.py app/build/outputs/apk/nonRoot_game/debug/
 python3 tools/verify_keyboard_bridge.py
 ```
 
-The last check also needs Python 3, GCC and Linux. The package comparison checks the tester checklist and shared features after shrinking. Run it against the final signed artifact again before publishing. The tester’s portable form can be generated with `python3 tools/make_release_form.py build/forms`.
+The last check also needs Python 3, GCC and Linux. The package comparison checks the tester checklist and shared features after shrinking. Run it against the final signed artifact again before publishing. The tester’s portable form can be generated with `python3 tools/make_release_form.py build/forms` and tested with `python3 tools/check_release_form.py build/forms/Arrow-VERSION-test-form.html`, which needs Playwright for Python and Chromium.
 
 ## Signing
 
