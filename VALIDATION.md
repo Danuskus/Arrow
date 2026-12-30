@@ -2,7 +2,12 @@
 
 ## 1.1.0-a2 editor foundation
 
-Build 25, started from `564a294`. **No device check has been done yet.** No PC was connected. The [checklist](app/src/debug/assets/arrow-tests.json) has 9 checks and 2 optional ones.
+Build 25 · **10 passed, 0 issues, 0 skipped, 1 pending** in the [device checklist](app/src/debug/assets/arrow-tests.json).
+
+- 01 update passed. 02–05 offline editing, discard, Try and folding passed on both screens.
+- 06 preview versus play and 08 interrupting a hold passed on both screens. 07 Try isolation, 09 split screen and 10 cover buttons passed unfolded, including both optional checks.
+- 11 one-tap copy remains pending. Receiving the report does not verify the second paste after an edit. Repeat in A3.
+- The tester liked how the screen moved when the keyboard opened. Preserve that behavior and verify placement and touch alignment with the keyboard open and after dismissal in A3. This was an observation outside the checklist.
 
 ### The preview gap, reproduced first
 
@@ -52,7 +57,7 @@ Chromium returned empty storage after about 1 reload in 13. The first version of
 Reviewed [64fe1a3](https://github.com/Danuskus/Arrow/commit/64fe1a3f595e014157eecb9e2e75b26333fa66fe) on the A2 branch. The signed APK uses this Android source. The standalone form includes two review repairs.
 
 - Ran the original Robolectric configurations including Android 15. Debug passed 265/265 and release passed 255/255, with no failures or skips. These suites overlap. ControllerLightTest passed in both.
-- Compared Try and play renders for unfolded, folded and narrow windows. Shared bounds, profile persistence, draft isolation and interruption tests passed. Actual host input and display behavior still require hardware.
+- Compared Try and play renders for unfolded, folded and narrow windows. Shared bounds, profile persistence, draft isolation and interruption tests passed. The separate hardware results are above.
 - Reproduced a browser denying access to the clipboard object before the normal fallback could run. One tap now uses the fallback in that case. Reproduced copying a stale snapshot when an edit arrived during a stalled clipboard request. The fallback now stops before writing and the form asks for a new tap.
 - Added both cases to the offline browser test. The full test passed with touch emulation in Chromium, six screen and text configurations, clipboard paste comparisons, blocked access, reload, reset and app report parity. On-device file viewers may differ.
 - Keyboard bridge and package separation checks passed. Lint reported 0 errors and 395 warnings. Verified ARM64, application ID, version code 25, signing certificate matching Build 24, and 16 KB alignment.
@@ -76,7 +81,7 @@ The one failure in both suites is `ControllerLightTest.burstKeepsOnlyLatestColor
 
 [Quiver](https://github.com/Danuskus/Quiver) is the same owner's GPL-3.0 project. The form's copy sequence, Clipboard API first and `execCommand` within the same tap second, is adapted from its `tools/deliver/form.html`, as are the Screen choice and one saved report per build. Its Try rules were a reference: a local sink, no history or disk writes, release on interruption, Back leaves Try first. No editor code was copied. Quiver's layouts and drafts depend on its own control model, and Arrow already had a draft and undo.
 
-### Limits and remaining device checks
+### Scope of the original implementation checks
 
 - Real system bars, camera insets, One UI split screen and fold timing. In full screen, a phone that keeps its bars visible would now draw under them.
 - One-tap copy from the phone's own file viewer. Android Chrome and Samsung Internet were not available here.

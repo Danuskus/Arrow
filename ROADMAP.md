@@ -89,7 +89,7 @@ Find the first mismatch before choosing a fix. If the dimensions agree, check te
 
 ### 2. Editor and local picture placement
 
-[Current assignment — A2, Build 25](docs/A2.md). Independent review is complete. Fold7 and live stream verification remain open. See [Build 25 checks](VALIDATION.md).
+[Current assignment — A3, Build 26](docs/A3.md). All ten editor and stream checks from [A2](docs/A2.md) passed. Carry the pending copy check forward. See [Build 25 results](VALIDATION.md).
 
 First reproduce the preview height discrepancy with the gamepad hidden. Compare the editor and live session with system bars visible and hidden. Use the same usable bounds for preview, rendering and input mapping.
 
