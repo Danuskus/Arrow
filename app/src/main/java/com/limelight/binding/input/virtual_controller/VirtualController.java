@@ -92,6 +92,32 @@ public class VirtualController {
         buttonConfigure.setOnClickListener(v -> beginEditing());
     }
 
+    private com.limelight.ui.ArrowTryLayout draft;
+    private Runnable watcher;
+    boolean isLive() { return controllerHandler != null; }
+
+    /** Shows an unsaved layout for Try mode. Only a controller without a stream can do this. */
+    public void preview(com.limelight.ui.ArrowTryLayout draft, Runnable watcher) {
+        if (isLive()) throw new IllegalStateException("Try mode never uses a stream");
+        this.draft = draft;
+        this.watcher = watcher;
+        refreshLayout();
+        buttonConfigure.setVisibility(View.GONE);
+    }
+
+    /** Names of the controls held right now. */
+    public List<String> held() {
+        List<String> names = new ArrayList<>();
+        ControllerInputContext now = inputContext;
+        if ((now.leftStickX | now.leftStickY) != 0) names.add("Left stick");
+        if ((now.rightStickX | now.rightStickY) != 0) names.add("Right stick");
+        if (now.leftTrigger != 0) names.add("LT");
+        if (now.rightTrigger != 0) names.add("RT");
+        names.addAll(ArrowControllerOverlay.labels(now.inputMap | now.stickClicks));
+        names.addAll(custom.held());
+        return names;
+    }
+
     public void setEditor(Runnable openEditor) { this.openEditor = openEditor; }
 
     Handler getHandler() {
@@ -189,9 +215,9 @@ public class VirtualController {
     public void refreshLayout(boolean loadSaved) {
         releaseInput();
         com.limelight.ui.ArrowToolbarSettings settings = new com.limelight.ui.ArrowToolbarSettings(context);
-        xbox = settings.xboxPreset();
+        xbox = draft != null ? draft.xbox : settings.xboxPreset();
         appearance = PreferenceConfiguration.readPreferences(context);
-        vibrate = settings.vibrate(appearance.enableKeyboardVibrate);
+        vibrate = draft != null ? draft.haptics : settings.vibrate(appearance.enableKeyboardVibrate);
         removeElements();
 
         DisplayMetrics screen = context.getResources().getDisplayMetrics();
@@ -214,6 +240,11 @@ public class VirtualController {
         VirtualControllerConfigurationLoader.createDefaultLayout(this, context);
 
         // Apply user preferences onto the default layout
+        if (draft != null) {
+            VirtualControllerConfigurationLoader.loadDraft(this, draft.elements);
+            custom.preview(draft, watcher);
+            return;
+        }
         if (loadSaved) VirtualControllerConfigurationLoader.loadFromPreferences(this, context);
         if(loadSaved && keys!=null)custom.attach(xbox,keys,vibrate);
         buttonConfigure.bringToFront();
@@ -247,7 +278,7 @@ public class VirtualController {
                     added.left(inputContext.leftTrigger),
                     added.right(inputContext.rightTrigger)
             );
-        }
+        } else if (watcher != null) watcher.run();
     }
 
     public void sendControllerInputContext(long vibrationDuration, int vibrationAmplitude) {

@@ -349,23 +349,31 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     }
     private void showArrowControllerOptions() {
         if (frontEditor != null || isFinishing() || !(rootView instanceof View)) return;
-        com.limelight.ui.ArrowToolbarSettings settings=new com.limelight.ui.ArrowToolbarSettings(this);
         View target=(View)rootView;
-        int width=target.getWidth(), height=target.getHeight();
-        if(arrowPlayLayout!=null && arrowPlayLayout.active()) {
-            width=arrowPlayLayout.controls().getWidth();
-            height=arrowPlayLayout.controls().getHeight();
-        } else if(settings.xboxPreset()) height-=height*settings.videoPercent()/100;
-        if(width<2 || height<2)return;
+        android.graphics.Point area=arrowEditorArea(target);
+        if(area.x<2 || area.y<2)return;
         pauseArrowEditing(true);
-        frontEditor=new com.limelight.ui.ArrowLayoutEditor(this,false,width,height,
+        frontEditor=new com.limelight.ui.ArrowLayoutEditor(this,false,area.x,area.y,
                 getResources().getDisplayMetrics().density,this::showArrowProfiles);
+        // Folding or rotating changes the space play will use, so the preview follows it.
+        View.OnLayoutChangeListener follow=(v,l,t,r,b,ol,ot,or,ob)->v.post(()->{
+            if(frontEditor==null || isFinishing() || isHidingOverlays ||
+                    (Build.VERSION.SDK_INT>=Build.VERSION_CODES.N && isInPictureInPictureMode()))return;
+            android.graphics.Point now=arrowEditorArea(target);
+            frontEditor.retarget(now.x,now.y,getResources().getDisplayMetrics().density);
+        });
+        target.addOnLayoutChangeListener(follow);
         frontEditor.show(()->{
+            target.removeOnLayoutChangeListener(follow);
             boolean saved=frontEditor.committed();
             frontEditor=null;
             pauseArrowEditing(false);
             if(saved) applyArrowProfile();
         });
+    }
+    private android.graphics.Point arrowEditorArea(View target) {
+        com.limelight.ui.ArrowToolbarSettings settings=new com.limelight.ui.ArrowToolbarSettings(this);
+        return com.limelight.ui.ArrowPlayLayout.controlsSize(target,settings.xboxPreset(),settings.videoPercent());
     }
     private ImageButton overlayToggleButton;
     private static final float CLICK_ACTION_THRESHOLD = 5;
@@ -451,46 +459,19 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
             currentOrientation = Configuration.ORIENTATION_LANDSCAPE;
             setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE);
         } else {
-            if (prefConfig.autoOrientation) {
-                currentOrientation = getResources().getConfiguration().orientation;
-            } else {
-                currentOrientation = Configuration.ORIENTATION_LANDSCAPE;
-            }
-
-            // The on-screen gamepad turns a nearly square screen to landscape below. Ask the PC
-            // for the same shape, or a small portrait picture ends up inside a landscape window.
-            if (prefConfig.onscreenController &&
-                    PreferenceConfiguration.isSquarishScreen(getActiveDisplay(Game.this, prefConfig)) &&
-                    !PreferenceConfiguration.isNativeResolution(prefConfig.width, prefConfig.height)) {
-                currentOrientation = Configuration.ORIENTATION_LANDSCAPE;
-            }
-
-            boolean portraitMode = currentOrientation == Configuration.ORIENTATION_PORTRAIT;
-            boolean invertResolution = portraitMode && prefConfig.autoInvertVideoResolution;
-
-            displayWidth = invertResolution ? prefConfig.height : prefConfig.width;
-            displayHeight = invertResolution ? prefConfig.width : prefConfig.height;
+            com.limelight.ui.StreamShape shape = com.limelight.ui.StreamShape.of(prefConfig,
+                    getActiveDisplay(Game.this, prefConfig), getResources().getConfiguration().orientation);
+            currentOrientation = shape.orientation;
+            displayWidth = shape.width;
+            displayHeight = shape.height;
 
             // Enter landscape unless we're on a square screen
             setPreferredOrientationForActivity();
         }
 
 
-        if (
-                prefConfig.videoScaleMode == PreferenceConfiguration.ScaleMode.STRETCH ||
-                        shouldIgnoreInsetsForResolution(displayWidth, displayHeight)
-        ) {
-            // Allow the activity to layout under notches if the fill-screen option
-            // was turned on by the user or it's a full-screen native resolution
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                getWindow().getAttributes().layoutInDisplayCutoutMode =
-                        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
-            }
-            else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                getWindow().getAttributes().layoutInDisplayCutoutMode =
-                        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
-            }
-        }
+        com.limelight.ui.StreamShape.cutout(getWindow(), prefConfig, getActiveDisplay(Game.this, prefConfig),
+                displayWidth, displayHeight);
 
         //光标是否显示
         cursorVisible = prefConfig.enableMouseLocalCursor;
@@ -1182,46 +1163,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     }
 
     private void setPreferredOrientationForActivity() {
-        Display display = getActiveDisplay(Game.this, prefConfig);
-
-        // For semi-square displays, we use more complex logic to determine which orientation to use (if any)
-        if (PreferenceConfiguration.isSquarishScreen(display)) {
-            int desiredOrientation = Configuration.ORIENTATION_UNDEFINED;
-
-            // OSC doesn't properly support portrait displays, so don't use it in portrait mode by default
-            if (prefConfig.onscreenController) {
-                desiredOrientation = Configuration.ORIENTATION_LANDSCAPE;
-            }
-
-            // For native resolution, we will lock the orientation to the one that matches the specified resolution
-            if (PreferenceConfiguration.isNativeResolution(prefConfig.width, prefConfig.height)) {
-                if (displayWidth > displayHeight) {
-                    desiredOrientation = Configuration.ORIENTATION_LANDSCAPE;
-                }
-                else {
-                    desiredOrientation = Configuration.ORIENTATION_PORTRAIT;
-                }
-            }
-
-            if (desiredOrientation == Configuration.ORIENTATION_LANDSCAPE) {
-                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE);
-            }
-            else if (desiredOrientation == Configuration.ORIENTATION_PORTRAIT) {
-                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT);
-            }
-            else {
-                // If we don't have a reason to lock to portrait or landscape, allow any orientation
-                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_FULL_USER);
-            }
-        }
-        else {
-            // Lock to current orientation
-            if (currentOrientation == Configuration.ORIENTATION_LANDSCAPE) {
-                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE);
-            } else {
-                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT);
-            }
-        }
+        setRequestedOrientation(com.limelight.ui.StreamShape.request(prefConfig,
+                getActiveDisplay(Game.this, prefConfig), displayWidth, displayHeight, currentOrientation));
     }
 
     @Override
@@ -1470,26 +1413,6 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     private boolean isRefreshRateGoodMatch(float refreshRate) {
         return refreshRate >= prefConfig.fps &&
                 Math.round(refreshRate) % prefConfig.fps <= 3;
-    }
-
-    private boolean shouldIgnoreInsetsForResolution(int width, int height) {
-        // Never ignore insets for non-native resolutions
-        if (!PreferenceConfiguration.isNativeResolution(width, height)) {
-            return false;
-        }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            Display display = getActiveDisplay(Game.this, prefConfig);
-            for (Display.Mode candidate : display.getSupportedModes()) {
-                // Ignore insets if this is an exact match for the display resolution
-                if ((width == candidate.getPhysicalWidth() && height == candidate.getPhysicalHeight()) ||
-                        (height == candidate.getPhysicalWidth() && width == candidate.getPhysicalHeight())) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
     }
 
     private boolean mayReduceRefreshRate() {

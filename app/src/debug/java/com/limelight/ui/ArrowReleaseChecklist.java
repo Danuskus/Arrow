@@ -22,6 +22,7 @@ import com.limelight.R;
 import com.limelight.utils.UiHelper;
 
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.InputStream;
@@ -29,9 +30,12 @@ import java.util.Scanner;
 
 import static com.limelight.ui.ArrowStyle.*;
 
-/** Optional local notes for a single release. Copy is the only way results leave this screen. */
+/** One build's checklist and notes. Copy is the only way results leave this screen. */
 public final class ArrowReleaseChecklist extends AppCompatActivity {
     private static final String[] CHOICES = {"Pass", "Issue", "Skip"};
+    private static final String[] SCREENS = {"Folded", "Unfolded", "Both", "N/A"};
+    private JSONObject form;
+    private String label;
     private ArrowStyle style;
     private JSONArray checks;
     private SharedPreferences saved;
@@ -44,14 +48,24 @@ public final class ArrowReleaseChecklist extends AppCompatActivity {
         try (InputStream file = getAssets().open("arrow-tests.json");
              Scanner input = new Scanner(file, "UTF-8").useDelimiter("\\A")) {
             JSONObject doc = new JSONObject(input.next());
-            if (!BuildConfig.VERSION_NAME.equals(doc.getString("version"))) throw new IllegalStateException();
-            checks = doc.getJSONArray("checks");
+            if (!BuildConfig.VERSION_NAME.equals(doc.getString("version")) || BuildConfig.VERSION_CODE != doc.getInt("build"))
+                throw new IllegalStateException();
+            form = doc;
+            label = doc.getString("label");
+            checks = new JSONArray();
+            JSONArray groups = doc.getJSONArray("groups");
+            for (int g=0;g<groups.length();g++) {
+                JSONObject group = groups.getJSONObject(g);
+                JSONArray items = group.getJSONArray("checks");
+                for (int i=0;i<items.length();i++) checks.put(items.getJSONObject(i).put("group",group.getString("name")));
+            }
         } catch (Exception unavailable) {
             Toast.makeText(this,"No checklist for this build",Toast.LENGTH_SHORT).show();
             finish();
             return;
         }
-        saved = getSharedPreferences("release_tests_" + BuildConfig.VERSION_NAME, MODE_PRIVATE);
+        // Each build keeps its own file, so an earlier report is never replaced.
+        saved = getSharedPreferences("release_tests_" + BuildConfig.VERSION_NAME + "_" + BuildConfig.VERSION_CODE, MODE_PRIVATE);
         LinearLayout root = style.layout(true);
         root.setBackgroundColor(BG);
         root.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -80,6 +94,25 @@ public final class ArrowReleaseChecklist extends AppCompatActivity {
     private String key(int n) { return checks.optJSONObject(n).optString("id"); }
     private String status(int n) { return saved.getString("status_"+key(n), "Pending"); }
     private String note(int n) { return saved.getString("note_"+key(n), ""); }
+    private int find(String id) {
+        for (int i=0;i<checks.length();i++) if (key(i).equals(id)) return i;
+        throw new IllegalArgumentException(id);
+    }
+    private String screen(int n) { return saved.getString("screen_"+key(n), checks.optJSONObject(n).optString("screen")); }
+    private final ArrowTestReport.Answers answers = new ArrowTestReport.Answers() {
+        @Override public String result(String id) { return status(find(id)); }
+        @Override public String screen(String id) { return ArrowReleaseChecklist.this.screen(find(id)); }
+        @Override public String notes(String id) { return note(find(id)); }
+    };
+    private String report() {
+        try {
+            return ArrowTestReport.write(form,Build.MODEL+" · Android "+Build.VERSION.RELEASE,answers,saved.getString("observations",""));
+        } catch (JSONException broken) { throw new IllegalStateException(broken); }
+    }
+    private String totals() {
+        try { return ArrowTestReport.totals(form,answers); }
+        catch (JSONException broken) { throw new IllegalStateException(broken); }
+    }
 
     private void show(int n) {
         index = Math.min(checks.length(), Math.max(0,n));
@@ -95,7 +128,7 @@ public final class ArrowReleaseChecklist extends AppCompatActivity {
         exit.setContentDescription("Back to settings");
         exit.setOnClickListener(v -> finish());
         row.addView(exit,style.dp(48),style.dp(48));
-        TextView title = heading("Arrow "+BuildConfig.VERSION_NAME,18);
+        TextView title = heading("Arrow "+label+" · Build "+BuildConfig.VERSION_CODE,18);
         title.setPadding(pad,0,pad,0);
         row.addView(title,style.flex());
         if (index < checks.length()) {
@@ -116,10 +149,15 @@ public final class ArrowReleaseChecklist extends AppCompatActivity {
     private void step(LinearLayout body) {
         final int current = index;
         JSONObject check = checks.optJSONObject(current);
-        String progress = "CHECK "+(current+1)+" / "+checks.length();
-        if (check.optBoolean("optional")) progress += "   ·   OPTIONAL";
+        if (current == 0) {
+            body.addView(heading(form.optString("title"),23));
+            body.addView(style.text(form.optString("summary"),15,TEXT));
+            body.addView(style.text(form.optString("time"),14,MUTED));
+        }
+        String progress = check.optString("group")+"   ·   "+(current+1)+" of "+checks.length();
+        if (check.optBoolean("optional")) progress += "   ·   Optional";
         body.addView(style.text(progress,13,ACCENT));
-        body.addView(heading(check.optString("title"),23));
+        body.addView(heading(check.optString("title"),20));
         JSONArray steps = check.optJSONArray("steps");
         for (int i=0;i<steps.length();i++) {
             LinearLayout row = style.layout(false);
@@ -138,22 +176,40 @@ public final class ArrowReleaseChecklist extends AppCompatActivity {
         LinearLayout answers = style.layout(false);
         final Button[] items = new Button[CHOICES.length];
         for (int i=0;i<items.length;i++) {
-            String label = CHOICES[i];
-            Button item = style.button(label, () -> {
-                saved.edit().putString("status_"+key(current),label).apply();
-                for (Button b : items) style.style(b,label.contentEquals(b.getText()));
+            String choice = CHOICES[i];
+            Button item = style.button(choice, () -> {
+                // A second tap takes the answer back.
+                String next = choice.equals(status(current)) ? "Pending" : choice;
+                saved.edit().putString("status_"+key(current),next).apply();
+                for (Button b : items) style.style(b,next.contentEquals(b.getText()));
             });
             items[i] = item;
-            item.setTag("answer-"+label);
+            item.setTag("answer-"+choice);
             item.setMinHeight(style.dp(48));
             item.setPadding(0,0,0,0);
-            style.style(item,label.equals(status(current)));
+            style.style(item,choice.equals(status(current)));
             LinearLayout.LayoutParams lp = style.flex();
             lp.setMargins(style.dp(2),style.dp(8),style.dp(2),style.dp(4));
             answers.addView(item,lp);
         }
         body.addView(answers);
-        body.addView(noteField("note","note_"+key(current),"Optional notes · What happened?",
+        body.addView(style.text("Screen",13,MUTED));
+        LinearLayout places = style.layout(false);
+        final Button[] options = new Button[SCREENS.length];
+        for (int i=0;i<options.length;i++) {
+            String place = SCREENS[i];
+            Button option = style.button(place, () -> {
+                saved.edit().putString("screen_"+key(current),place).apply();
+                for (Button b : options) style.style(b,place.contentEquals(b.getText()));
+            });
+            options[i] = option;
+            option.setTag("screen-"+place);
+            option.setMinHeight(style.dp(48));
+            style.style(option,place.equals(screen(current)));
+            style.add(places,option);
+        }
+        body.addView(style.strip(places));
+        body.addView(noteField("note","note_"+key(current),"Notes (optional)",
                 "Notes for "+check.optString("title")));
         LinearLayout controls = style.layout(false);
         if (index>0) style.add(controls,style.button("Previous", () -> show(current-1)));
@@ -164,7 +220,16 @@ public final class ArrowReleaseChecklist extends AppCompatActivity {
         advance.setMargins(style.dp(5),0,0,0);
         controls.addView(next,advance);
         style.add(body,controls);
-        body.addView(style.text("Answers save on this phone. When you finish, tap Results, then Copy results.",13,MUTED));
+        body.addView(style.text("Answers save on this phone. When you finish, tap Results.",13,MUTED));
+    }
+
+    /** Writes the clipboard and never reads it. Android reports a refusal as an exception. */
+    private boolean copy(String content) {
+        try {
+            ClipboardManager clipboard = (ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE);
+            clipboard.setPrimaryClip(ClipData.newPlainText("Arrow "+label+" results",content));
+            return true;
+        } catch (RuntimeException refused) { return false; }
     }
 
     private EditText noteField(String tag,String field,String hint,String description) {
@@ -189,55 +254,72 @@ public final class ArrowReleaseChecklist extends AppCompatActivity {
     }
 
     private void results(LinearLayout body) {
-        int pass=0, issue=0, skip=0;
-        for (int i=0;i<checks.length();i++) {
-            switch (status(i)) {
-                case "Pass": pass++; break;
-                case "Issue": issue++; break;
-                case "Skip": skip++; break;
-            }
-        }
-        String counts = pass+" passed · "+issue+(issue == 1 ? " issue · " : " issues · ")+skip+" skipped · "+
-                (checks.length()-pass-issue-skip)+" pending";
         body.addView(heading("Your results",23));
-        body.addView(style.text(counts,15,ACCENT));
-        StringBuilder report = new StringBuilder("ARROW "+BuildConfig.VERSION_NAME+"  |  TEST RESULTS\n"+
-                Build.MODEL+" · Android "+Build.VERSION.RELEASE+"\n"+counts+"\n");
-        body.addView(heading("Anything else? (optional)",16));
+        body.addView(style.text(totals(),15,ACCENT));
+        body.addView(style.text("Anything else? (optional)",14,MUTED));
         EditText extra = noteField("observations","observations","Leave blank if the checks covered everything.",
                 "Anything else about this build");
         body.addView(extra);
-        body.addView(style.text("Tap a check below to edit it. To share, copy the results and paste them into your message. The copy includes your device, Android version and notes.",14,MUTED));
-        TextView confirmation = style.text("Copied. Paste into your message when ready.",14,ACCENT);
+        body.addView(style.text("This is what you copy",14,MUTED));
+        // Selectable, so the report can still be copied by hand if Android refuses.
+        EditText preview = new EditText(this);
+        preview.setTag("report");
+        preview.setContentDescription("Report preview");
+        preview.setTextColor(TEXT);
+        preview.setTextSize(14);
+        preview.setKeyListener(null);
+        preview.setTextIsSelectable(true);
+        preview.setSaveEnabled(false);
+        preview.setBackground(style.shape(TILE,14));
+        int pad = style.dp(12);
+        preview.setPadding(pad,pad,pad,pad);
+        preview.setText(report());
+        style.add(body,preview);
+
+        // Outside the scrolling part, so it is always in reach.
+        LinearLayout bar = style.layout(true);
+        bar.setPadding(pad,style.dp(4),pad,style.dp(8));
+        TextView confirmation = style.text("",14,ACCENT);
         confirmation.setTag("copied");
         confirmation.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         confirmation.setVisibility(View.GONE);
-        Runnable hideConfirmation = () -> confirmation.setVisibility(View.GONE);
-        Button copy = style.button("Copy results", () -> {
-            ClipboardManager clipboard = (ClipboardManager)getSystemService(Context.CLIPBOARD_SERVICE);
-            String observation = extra.getText().toString().trim();
-            String content = report.toString() + (observation.isEmpty() ? "" :
-                    "\n\nUnexpected observations\n"+observation);
-            clipboard.setPrimaryClip(ClipData.newPlainText("Arrow "+BuildConfig.VERSION_NAME+" test results",content));
+        Button copy = style.button("Copy Arrow "+label+" results", () -> {
+            String content = report();
+            preview.setText(content);
+            boolean done = copy(content);
+            confirmation.setText(done ? "Arrow "+label+" · Build "+BuildConfig.VERSION_CODE+" copied. Paste it into your message." :
+                    "Android blocked copying. The report is selected, so choose Copy in its menu.");
             confirmation.setVisibility(View.VISIBLE);
-            confirmation.removeCallbacks(hideConfirmation);
-            confirmation.postDelayed(hideConfirmation,3000);
+            if (!done) {
+                preview.requestFocus();
+                preview.selectAll();
+            }
         });
         copy.setTag("copy");
+        copy.setTextSize(15);
+        copy.setMinHeight(style.dp(50));
         style.style(copy,true);
-        style.add(body,copy);
-        body.addView(confirmation);
+        style.add(bar,copy);
+        bar.addView(confirmation);
+        page.addView(bar);
+        extra.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s,int start,int count,int after) {}
+            @Override public void onTextChanged(CharSequence s,int start,int before,int count) {}
+            @Override public void afterTextChanged(Editable s) {
+                // The note is saved first. What was copied is no longer the latest report.
+                confirmation.setVisibility(View.GONE);
+                preview.setText(report());
+            }
+        });
+        body.addView(style.text("Tap a check to change it",14,MUTED));
         for (int i=0;i<checks.length();i++) {
             final int current = i;
-            String title = key(i)+"  "+checks.optJSONObject(i).optString("title")+" · "+status(i);
-            report.append("\n").append(title);
-            if (!note(i).trim().isEmpty()) report.append("\n  ").append(note(i).trim());
-            Button row = style.button(title, () -> show(current));
+            Button row = style.button(key(i)+"  "+checks.optJSONObject(i).optString("title")+" · "+status(i), () -> show(current));
             row.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+            row.setMinHeight(style.dp(48));
             row.setTag("review-"+key(i));
             if ("Issue".equals(status(i))) row.setTextColor(DANGER);
             style.add(body,row);
-            if (!note(i).trim().isEmpty()) body.addView(style.text(note(i),14,MUTED));
         }
         Button reset = style.button("Clear this report", () -> new AlertDialog.Builder(this)
                 .setTitle("Clear saved results?").setMessage("This removes your answers, notes and observations for this version only.")

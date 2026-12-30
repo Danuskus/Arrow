@@ -39,6 +39,12 @@
     <string name="ar_manual_example">For example, 192.168.1.20 or gaming-pc</string>
     <string name="ar_manual_add">Add PC</string>
     <string name="ar_discard_draft">Discard changes to this stream profile?</string>
+    <string name="ar_try">Try</string>
+    <string name="ar_try_done">Done</string>
+    <string name="ar_try_ready">Try your controls. Nothing goes to the PC.</string>
+    <string name="ar_try_held">Held · %1$s</string>
+    <string name="ar_try_last">Released · %1$s</string>
+    <string name="ar_edit_layout">Edit gamepad layout  ·  %1$s</string>
     <string name="ar_discard_layout">Discard unsaved layout changes?</string>
     <string name="ar_keep_editing">Keep editing</string>
     <string name="ar_discard">Discard</string>

@@ -1,5 +1,78 @@
 # Arrow verification
 
+## 1.1.0-a2 editor foundation
+
+Build 25, started from `564a294`. **No device check has been done yet.** No PC was connected. The [checklist](app/src/debug/assets/arrow-tests.json) has 9 checks and 2 optional ones.
+
+### The preview gap, reproduced first
+
+On unmodified A1 code at 50% video, the hidden-gamepad preview ignored system bars and the camera. Play subtracted them.
+
+| Window and insets | A1 preview | A1 play | A2, both |
+| --- | --- | --- | --- |
+| 2184 × 1968, no insets | 2184 × 984 | 2184 × 984 | 2184 × 984 |
+| 2184 × 1968, bars 90 + 48 | 2184 × 984 | 2184 × 915 | 2184 × 984 full screen, 2184 × 915 in split screen |
+| 2184 × 1968, side camera 95 | 2184 × 984 | 2089 × 984 | 2089 × 984 |
+| 1080 × 2520, bars 90 + 48 | 1080 × 1260 | 1080 × 1191 | 1080 × 1260 full screen, 1080 × 1191 in split screen |
+
+The other Fold orientations and a 720 × 1280 screen behaved the same way.
+
+### Repaired
+
+- `ArrowPlayLayout` now has the only calculation for picture, touch area and controls. Play and both ways into the editor use it. A full-screen stream hides the bars, so they no longer take space from it for a moment at the start. Split screen still counts them, including when they change without a resize.
+- Beside a camera the picture sat up to 47 px off the center of its touch area, partly under the camera. It is centered in its area now.
+- Editing one control on one screen rewrote all of them for that screen, which shrank the others on the next one. Untouched controls now keep the exact values they were saved with.
+- Opening the editor deleted a damaged button entry from the profile. Now only play and Save repair it.
+- Save with no changes wrote the profile. Now it only closes the editor. An edit that ends where it began no longer counts.
+
+### Added
+
+- **Edit without a PC** from Control profiles. The window takes its orientation and camera rules from the same code as the stream (`StreamShape`, moved out of `Game` unchanged).
+- **Try** builds the real controls from the draft. They have no controller handler and their keys go to an empty sink. A controller connected to a stream refuses to show a draft. Focus loss, pause, folding and leaving let go of everything, toggles included.
+- **Folding while editing** moves the draft, undo and redo by play's own scaling rules, and restores the first screen exactly on return.
+
+### Editor and play compared
+
+Try and play were drawn at full size after saving the same edit. They matched pixel for pixel unfolded with a side camera, folded with a top camera and on a narrow phone. The editor's gear is left out of both. Each row shows edit, Try and play. These are Android test renders with a gray stand-in for the video.
+
+![Unfolded: edit, Try and play](docs/images/a2-unfolded.png)
+
+![Folded and narrow: edit, Try and play](docs/images/a2-folded-narrow.png)
+
+### Test form
+
+The app and the offline form share one checklist and write the same report, checked against [one example](tools/release-form.example.json). Copying was tested in Chromium with touch, from a local file, by pasting into another page: with the Clipboard API, without it, with it denied and with it never answering. When everything is refused the report is selected and a text file is offered. The form never reads the clipboard.
+
+Chromium returned empty storage after about 1 reload in 13. The first version of this form then saved a blank report over the answers. The form now keeps a second copy in the tab's history and never writes on opening. The full check passed 15 times in a row.
+
+![App checklist, app results and offline form](docs/images/a2-test-form.png)
+
+### Checks run
+
+The Android 15 test runtime was still unavailable from Maven Central, so these ran in a copy with Android 15 tests set to Android 13. **The committed tests target Android 15 and still have to run there.**
+
+| Check | Result |
+| --- | --- |
+| Debug suite, Android 13 | 257 of 258 passed |
+| Release suite, Android 13 | 247 of 248 passed |
+| Lint | 0 errors, 395 warnings, 394 in Build 24 |
+| Package comparison, keyboard bridge, 16 KB alignment | Passed |
+
+The one failure in both suites is `ControllerLightTest.burstKeepsOnlyLatestColorAndCloseCancelsPendingWork`. It fails the same way on 1.0.0 with Android 13 and passed on Android 15 for Build 24. Tests for the space calculation, picture centering, focus loss and folding each failed when their repair was removed.
+
+### From Quiver
+
+[Quiver](https://github.com/Danuskus/Quiver) is the same owner's GPL-3.0 project. The form's copy sequence, Clipboard API first and `execCommand` within the same tap second, is adapted from its `tools/deliver/form.html`, as are the Screen choice and one saved report per build. Its Try rules were a reference: a local sink, no history or disk writes, release on interruption, Back leaves Try first. No editor code was copied. Quiver's layouts and drafts depend on its own control model, and Arrow already had a draft and undo.
+
+### Limits and remaining device checks
+
+- Real system bars, camera insets, One UI split screen and fold timing. In full screen, a phone that keeps its bars visible would now draw under them.
+- One-tap copy from the phone's own file viewer. Android Chrome and Samsung Internet were not available here.
+- An unsaved offline draft survives folding, rotation and switching apps. It is lost if Android ends the app.
+- Only the gamepad can be edited without a PC. The cover editor still opens during a stream.
+- A USB controller that Arrow drives directly keeps reaching the PC while the editor is open, as before.
+- `Game`'s own path into the editor is covered by shared code and compilation. No test runs a full stream.
+
 ## 1.1.0-a1 desktop clarity tester
 
 Build 24 · **6 passed, 0 issues, 0 skipped, 0 pending** in the [device checklist](app/src/debug/assets/arrow-tests.json).

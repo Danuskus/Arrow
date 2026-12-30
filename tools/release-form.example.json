@@ -1,0 +1,17 @@
+{
+  "form": {"version":"9.8.7-a6","build":321,"label":"A6","title":"Example","summary":"Used to compare the app and the offline form.","time":"One minute.",
+    "groups":[
+      {"name":"First <group>","checks":[
+        {"id":"01","title":"Plain pass","screen":"Both","steps":["One."],"expect":"Fine."},
+        {"id":"02","title":"Notes with “quotes” & lines","screen":"N/A","steps":["One.","Two."],"expect":"Fine."}]},
+      {"name":"Second","checks":[
+        {"id":"03","title":"Skipped","screen":"Unfolded","optional":true,"steps":["One."],"expect":"Fine."},
+        {"id":"04","title":"Not answered","screen":"Folded","steps":["One."],"expect":"Fine."}]}]},
+  "answers": {"device":" Test phone · Android 17 ","observations":" Ends here. \n",
+    "items":[
+      {"result":"Pass","screen":"Both","notes":"  "},
+      {"result":"Issue","screen":"Folded","notes":"  Left <b>edge</b> cut\nSecond line — é 日本  "},
+      {"result":"Skip","screen":"Unfolded","notes":""},
+      {"result":"Pending","screen":"Folded","notes":""}]},
+  "report": "Arrow A6 results\nArrow 9.8.7-a6 · Build 321\nTest phone · Android 17\n1 passed · 1 issue · 1 skipped · 1 pending\n\nFirst <group>\n01 Plain pass · Pass · Both\n02 Notes with “quotes” & lines · Issue · Folded\n   Left <b>edge</b> cut\n   Second line — é 日本\n\nSecond\n03 Skipped · Skip · Unfolded\n04 Not answered · Pending · Folded\n\nAnything else\nEnds here."
+}

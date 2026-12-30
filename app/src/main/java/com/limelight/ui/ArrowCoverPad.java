@@ -21,6 +21,8 @@ public final class ArrowCoverPad extends View {
     private ArrowCoverLayout layout;
     private int events, maxContacts;
     private boolean waitForDown = true;
+    // The physical cover reflects X. Try mode on the inner screen keeps the player's view.
+    private final boolean mirrored;
 
     public ArrowCoverPad(Context context, Listener listener) {
         this(context, listener, s -> {}, ArrowCoverLayout.load(context));
@@ -29,7 +31,12 @@ public final class ArrowCoverPad extends View {
         this(context,listener,shortcut,layout,null);
     }
     ArrowCoverPad(Context context, Listener listener, Consumer<ArrowShortcut> shortcut, ArrowCoverLayout layout,ArrowKeySender keys){
+        this(context,listener,shortcut,layout,keys,true);
+    }
+    ArrowCoverPad(Context context, Listener listener, Consumer<ArrowShortcut> shortcut, ArrowCoverLayout layout,
+                  ArrowKeySender keys,boolean mirrored){
         super(context);
+        this.mirrored=mirrored;
         this.keys=keys;
         this.face=new ArrowButtonFace(context);
         this.listener = listener;
@@ -42,6 +49,7 @@ public final class ArrowCoverPad extends View {
         resizeZones();
     }
 
+    java.util.List<String> held(){return input.held();}
     private void emit(){
         listener.onState(input.mask(),events,maxContacts);
         invalidate();
@@ -56,7 +64,7 @@ public final class ArrowCoverPad extends View {
     private void resizeZones() {
         StringBuilder description = new StringBuilder("Cover controls.");
         for (int i=0; i<zones.length; i++) {
-            zones[i] = layout.pads[i].box(getWidth(),getHeight(),true);
+            zones[i] = layout.pads[i].box(getWidth(),getHeight(),mirrored);
             if(layout.pads[i].enabled())description.append(" ").append(i+1).append(" ").append(layout.pads[i].label()).append(".");
         }
         setContentDescription(description.toString());

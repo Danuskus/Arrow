@@ -13,7 +13,7 @@ import org.json.JSONObject;
 
 /** The profile picker is also available outside a stream for document transfers. */
 public final class ArrowProfileMenu extends ArrowStyle {
-    interface Files {void read();void write(String id);}
+    interface Files {void read();void write(String id);void edit();}
     private final ArrowProfiles store;
     private final Runnable change;
     private final Files files;
@@ -64,6 +64,9 @@ public final class ArrowProfileMenu extends ArrowStyle {
         create.setCompoundDrawablesRelative(symbol(R.drawable.ar_plus,ACCENT),null,null,null);
         add(content,create);
         if(files!=null){
+            Button layout=button(a.getString(R.string.ar_edit_layout,store.name(store.active())),files::edit);
+            layout.setTag("edit.layout");
+            add(content,layout);
             add(content,button("Import JSON",files::read));
             add(content,button("Export  ·  "+store.name(store.active()),()->files.write(store.active())));
         } else content.addView(text("For JSON import and export, open Arrow settings from the PC list and choose Profiles → Control profiles.",13,MUTED));

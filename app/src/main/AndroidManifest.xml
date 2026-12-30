@@ -96,6 +96,12 @@
             android:name=".ui.ArrowProfileFiles"
             android:exported="false"
             android:theme="@style/ArrowEditorTheme" />
+        <activity
+            android:name=".ui.ArrowOfflineEditor"
+            android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|screenSize|smallestScreenSize|layoutDirection|density"
+            android:exported="false"
+            android:resizeableActivity="true"
+            android:theme="@style/ArrowEditorTheme" />
 
         <activity
             android:name=".PcView"
