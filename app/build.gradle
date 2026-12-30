@@ -13,8 +13,8 @@ android {
         minSdk 21
         targetSdk 34
 
-        versionName "1.1.0-a2"
-        versionCode = 25
+        versionName "1.1.0-a3"
+        versionCode = 26
 
         // Optional single-ABI build for a test device; normal builds retain all ABIs.
         if (project.hasProperty('arrowAbi')) {
