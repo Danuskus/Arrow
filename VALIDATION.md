@@ -2,7 +2,14 @@
 
 ## 1.1.0-a3 picture placement
 
-Build 26 · **Not yet tested on a phone.** Use the [device checklist](app/src/debug/assets/arrow-tests.json). Design and provenance are in [picture placement](docs/picture-placement.md). Base `2d274711c7ec54a81e7a738f78633285ba3235a1`.
+Build 26 · **13 passed, 0 issues, 0 skipped, 0 pending** on the Fold7.
+
+- 01 update passed. 02 move and resize and 04 separate screen placements passed on both screens. 03 Undo, Automatic and Discard passed unfolded.
+- 05 direct clicks and empty margins, 07 typing near the bottom and 08 live editing, hiding and folding passed on both screens. 06 overlapping buttons passed unfolded.
+- 09 one-tap copy, edit and recopy passed. This closes the outstanding A2 workflow check on Build 26.
+- 10–13 zoom, mouse or pen, split screen and controller with cover all passed unfolded. The combined pointer check does not identify which device was used.
+
+Use the [device checklist](app/src/debug/assets/arrow-tests.json). Design and provenance are in [picture placement](docs/picture-placement.md). Base `2d274711c7ec54a81e7a738f78633285ba3235a1`.
 
 ### Input faults found in Build 25
 
@@ -31,7 +38,7 @@ Reviewed [62d1ec2](https://github.com/Danuskus/Arrow/commit/62d1ec291946151e92fb
 
 - Repaired source, original Robolectric SDK configurations including Android 15. Debug 297/297 and release 287/287, no skips. Suites overlap. The new mouse test and controller lighting test passed in both.
 - Lint reported 0 errors and 403 warnings. The keyboard bridge, tester and release package separation, signature and 16 KB alignment checks passed. The ARM64 tester retains the Build 25 certificate and application ID.
-- The standalone HTML passed Chromium tests including one-tap copy and recopy. The signed APK contains the matching checklist. Fold7 and Apollo results remain pending, including keyboard movement, margin taps and overlapping controls.
+- The standalone HTML passed Chromium tests including one-tap copy and recopy. The signed APK contains the matching checklist. Device results are recorded above.
 
 Tester SHA-256 `3efe1356e1d5c39c5f4f7bb5b0f1efd85035ed9b9e9caf8bd2d7dbc359294639`.
 
@@ -53,8 +60,8 @@ Nine behaviors were broken on purpose. Seven were caught at once. One needed a n
 
 ### Limits and risks
 
-- **The keyboard needs the phone.** Arrow leaves the screen movement to Android and didn't change it. Tests cover a lifted window and a shrunken one. Android only lifts the screen when the picture fits above the keyboard, so a tall picture can stay put, as before.
-- **No test runs a whole stream.** Tests stop at what Arrow hands to the connection. Actual clicks in Windows, video during a save and reconnecting need the checklist.
+- **Keyboard movement passed on both screens.** Arrow leaves the screen movement to Android and didn't change it. Tests cover a lifted window and a shrunken one. Android only lifts the screen when the picture fits above the keyboard, so a tall picture can stay put, as before.
+- **Automated tests stop at the connection.** The separate live checks covered desktop clicks, video during a save and reconnecting.
 - A placed picture is resampled to its new size. Small ones have softer text.
 - In the gaming trackpad mode, speed follows the picture's size, so a small picture moves the cursor faster.
 - Unfolded and folded are told apart by screen shape. A nearly square tablet counts as unfolded.
