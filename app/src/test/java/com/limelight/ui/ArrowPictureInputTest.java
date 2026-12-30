@@ -504,4 +504,61 @@ public class ArrowPictureInputTest {
         send(MotionEvent.ACTION_CANCEL,0,mouse,left,in);
         assertFalse(sent.contains("down1") || sent.contains("up1"));
     }
+
+    /** Adds custom buttons to the current layout. Boxes are in dp of the 2184 × 1968 panel. */
+    private void custom(ArrowCoverLayout.Mode mode,String chord,float[]... centers){
+        ArrowBoard b=new ArrowBoard(game,false,2184,1968,2);
+        for(float[] at:centers){
+            ArrowBoard.Item i=b.newButton();
+            i.behavior=mode;i.box=ArrowSnap.fit(at[0],at[1],60,60,b.w,b.h);
+            if(chord!=null)i.shortcut=new ArrowShortcut(chord,chord);
+            b.applyButton(b.count(),i);
+        }
+        assertNull(b.save());
+    }
+    private final List<String> typed=new ArrayList<>();
+    /** Custom buttons only answer when they are really on screen. */
+    private void keys(){
+        if(root.getParent()==null){
+            FrameLayout window=new FrameLayout(game);
+            window.addView(root,new FrameLayout.LayoutParams(2184,1968));
+            Robolectric.buildActivity(android.app.Activity.class).setup().visible().get().setContentView(window);idle();
+        }
+        pad.setKeySender(new ArrowKeySender((key,direction,modifiers)->typed.add(key+(direction==3?"down":"up"))));
+    }
+    private float[] button(int finger,int n){return middle(finger,layout.controls().findViewWithTag("custom."+n));}
+
+    @Test public void twoButtonsWithOneBindingLetGoSeparately(){
+        for(String chord:new String[]{null,"Shift"}){
+            new ArrowProfiles(game).front(new ArrowProfiles(game).active(),false).edit().clear().commit();
+            custom(ArrowCoverLayout.Mode.HOLD,chord,new float[]{500,250},new float[]{600,250});
+            keys();show(2184,1968,false);
+            float[] one=button(0,0),two=button(1,1),builtIn=middle(2,control(6));
+            finger(MotionEvent.ACTION_DOWN,0,one);
+            finger(MotionEvent.ACTION_POINTER_DOWN,1,one,two);
+            finger(MotionEvent.ACTION_POINTER_DOWN,2,one,two,builtIn);
+            assertEquals(java.util.Arrays.toString(one)+java.util.Arrays.toString(two)+java.util.Arrays.toString(builtIn)+pad.held(),3,pad.held().size());
+            finger(MotionEvent.ACTION_POINTER_UP,0,one,two,builtIn);
+            assertEquals(2,pad.held().size());
+            finger(MotionEvent.ACTION_POINTER_UP,1,two,builtIn);
+            assertTrue(pad.held().contains(chord==null?"A":chord));
+            finger(MotionEvent.ACTION_UP,0,two);
+            assertEquals("[]",pad.held().toString());
+            if(chord!=null)assertEquals("one press and one release","[160down, 160up]",typed.toString());
+        }
+    }
+
+    @Test public void theEmptyCornerOfARoundButtonNeverHoldsAnotherControl(){
+        custom(ArrowCoverLayout.Mode.HOLD,null,new float[]{500,250});
+        keys();show(2184,1968,false);
+        View round=layout.controls().findViewWithTag("custom.0");
+        float[] a=middle(0,control(6)),corner=f(1,layout.controls().getLeft()+round.getLeft()+4,layout.controls().getTop()+round.getTop()+4);
+        finger(MotionEvent.ACTION_DOWN,0,a);
+        assertEquals("[A]",pad.held().toString());
+        finger(MotionEvent.ACTION_POINTER_DOWN,1,a,corner);
+        assertEquals("[A]",pad.held().toString());
+        finger(MotionEvent.ACTION_POINTER_UP,0,a,corner);
+        assertEquals("A is still held after its finger lifted","[]",pad.held().toString());
+        finger(MotionEvent.ACTION_UP,0,corner);
+    }
 }
