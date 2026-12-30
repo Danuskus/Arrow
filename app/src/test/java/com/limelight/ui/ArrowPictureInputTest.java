@@ -249,6 +249,23 @@ public class ArrowPictureInputTest {
         }
     }
 
+    @Test public void pressingAButtonDoesNotEndADragOnTheVideo(){
+        show(2184,1968,false);
+        Rect p=picture();
+        float[] video=f(0,p.left+60,p.top+60),a=middle(1,control(6));
+        finger(MotionEvent.ACTION_DOWN,0,video);
+        wait(150);
+        finger(MotionEvent.ACTION_POINTER_DOWN,1,video,a);
+        assertEquals("[A]",pad.held().toString());assertEquals("[move, down1]",sent.toString());
+        video=f(0,p.left+300,p.top+200);
+        finger(MotionEvent.ACTION_MOVE,0,video,a);
+        assertEquals(300f/p.width(),at[0],.002f);assertEquals(200f/p.height(),at[1],.002f);
+        finger(MotionEvent.ACTION_POINTER_UP,1,video,a);
+        assertEquals("[]",pad.held().toString());assertFalse(sent.contains("up1"));
+        finger(MotionEvent.ACTION_UP,0,video);
+        assertEquals("up1",sent.get(sent.size()-1));
+    }
+
     @Test public void cancellingLetsGoOfBothSides(){
         show(2184,1968,false);
         Rect p=picture();
