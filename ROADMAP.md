@@ -62,6 +62,61 @@ Test device-wide local mode, PC discovery, user-directed diagnostics and the upd
 
 All six release candidate checks passed, including an in-place update, fresh pairing, a game and reconnecting after an interruption. The public build keeps the same controls and streaming code. Use [GitHub Issues](https://github.com/Danuskus/Arrow/issues) for reproducible bugs and feature requests.
 
+## 1.1.0 — Controls and interface overhaul (planned)
+
+Build on Arrow 1.0.0 (build 23). Keep the streaming engine, protocol, local mode and existing pairings intact. The order below is proposed. Start the resolution investigation independently of the editor.
+
+### 1. Virtual desktop resolution — high priority
+
+**A1 — Desktop clarity.** Text and fine details looked low-resolution on the phone when streaming the physical monitor. The virtual desktop looked better but still a little soft. No specific app, DPI issue or incorrect window size has been established.
+
+Start with a stationary Windows text sample at the same zoom on both displays. Record the current settings before any changes. Compare a fresh launch on each display with switching during a session. If supported, repeat at 720p and 1080p with the same aspect ratio, frame rate, bitrate and phone layout. Record any automatic changes. Distinguish small but sharp text from blurred edges. Repeat in LM Studio as a cross-check.
+
+**Implementation brief for A1**
+
+1. Trace the saved stream profile through `PreferenceConfiguration`, `Game`, `NvConnection` and `NvHTTP`. Both preference defaults specify 1280 × 720. Verify the active value before attributing the symptom to that fallback. Check resume separately from launch.
+2. Reuse existing diagnostics where possible. In the tester build, expose the requested mode, negotiated mode, actual decoded size, drawn size, scale factor and active bitrate setting in one local readout. Mark unavailable values explicitly. Record Windows values manually if the host does not report them.
+3. Fix a demonstrated mismatch with a focused regression test. If the modes agree, use the comparison to assess resampling and compression before changing defaults. If hardware evidence is still needed, ship the diagnostic tester first. Preserve existing profile choices and keep the editor out of A1.
+4. Return a short Fold7 test form and report what was verified in code versus what needs a live Apollo session.
+
+**Verification** Compare the following at launch, after folding or rotating, after switching displays and after reconnecting.
+
+- Record the usable phone area and the resolution Arrow requests.
+- Check the selected Apollo display, its actual Windows resolution and Windows scaling.
+- Compare the received video dimensions with the picture bounds Arrow draws. Use the default picture layout first.
+
+Find the first mismatch before choosing a fix. If the dimensions agree, check text scaling and readability separately. Evaluate an opt-in match-to-screen setting with a predictable fallback for unsupported modes. Verify readable text, correct proportions and accurate clicks at all four corners. Check that the physical monitor and saved gaming settings stay unchanged.
+
+### 2. Editor and local picture placement
+
+First reproduce the preview height discrepancy with the gamepad hidden. Compare the editor and live session with system bars visible and hidden. Use the same usable bounds for preview, rendering and input mapping.
+
+- Edit offline. Move and resize the picture directly, preserve aspect ratio by default, snap to guides, place controls over the picture and reset placement. Local edits must leave the requested stream and Windows display mode unchanged.
+- Bring control selection, movement, resizing, style, opacity and layout management together. Support undo, redo, safe cancellation and a Try mode that sends no input to the PC.
+- Save folded and unfolded layouts by orientation. Make the scope of edits clear when changing one layout or the whole profile. Check touch, mouse and pen coordinates after moving the picture. Taps in empty margins must never click the desktop.
+
+### 3. Profiles and visual consistency
+
+Offer Fullscreen, Handheld, Desktop and Custom starting layouts. Test migration from Classic and Xbox with edited bindings, saved positions and the selected default intact. Keep existing custom profiles usable. Verify an in-place upgrade before changing defaults.
+
+Make Arrow and Quiver feel related through spacing, rounded controls, selection feedback, editor gestures and familiar action placement. Keep Arrow's plum, pink and lavender palette, modern readable type and black stream background. Leave pixel fonts, terminal styling and orange accents to Quiver. Add no new emoji.
+
+Apply the same conventions to the PC list, settings, toolbar, stream menu, dialogs, editor and practice screens. Adapt navigation to the available width. Check large text, focus and reachability on both Fold7 screens and a conventional phone.
+
+### 4. Reuse, repairs and release checks
+
+Quiver 0.0.5 A3 passed 20 device checks, including picture resizing, snapping, controls over the picture and agreement between editor and play. Reuse those scenarios in Arrow. Arrow's 1.0.0 [device results](VALIDATION.md) provide the upgrade, pairing, input and reconnect baseline.
+
+For each candidate such as snapping math or undo history, compare adaptation and maintenance effort with a small Arrow implementation. Reuse code only when it saves work and preserves quality. Check dependencies, licensing, test coverage and input responsiveness. Keep emulator dependencies out of Arrow. Let Arrow own stream geometry, remote input and session recovery.
+
+- Pair each confirmed bug with a regression check. Remove redundant code in reviewable changes after checking callers and behavior.
+- Test held inputs through focus loss, editor entry, folding, controller disconnect and reconnect. Verify simultaneous touch, cover and controller input, keyboard shortcuts and monitor switching.
+- Run focused tests per change. Compare preview and live screenshots and verify actual remote clicks on hardware. Record passes, issues and skips for each build. Use failures to prioritize the next pass. Repeat the 1.0.0 baseline before release.
+
+### Follow-up candidates
+
+Evaluate a text-focused desktop mode, shortcuts to bring a window to the active display or move it left and right, and improvements to custom key combinations. Explore opt-in per-app profiles with a manual override, such as a productivity layout for LM Studio. Keep these independent of resolution fixes.
+
 ## After 1.0 — Upstream review
 
 Bundle any Xbox USB compatibility changes with the next upstream review after the initial public release. Compare updated Artemis and Moonlight drivers, retain Arrow's existing controller IDs and validate wired and Bluetooth behavior separately on real hardware.
