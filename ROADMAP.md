@@ -89,7 +89,7 @@ Find the first mismatch before choosing a fix. If the dimensions agree, check te
 
 ### 2. Editor and local picture placement
 
-[A4, Build 27](docs/A4.md) is implemented and waits for independent review and device checks. See [control styles](docs/control-styles.md). [A3](docs/A3.md) passed all 13 device checks including keyboard movement and copy after editing. See [results and risks](VALIDATION.md) and [how placement works](docs/picture-placement.md).
+[A4, Build 27](docs/A4.md) passed independent review after a duplicate placement fix and awaits Fold7 checks. See [control styles](docs/control-styles.md). [A3](docs/A3.md) passed all 13 device checks including keyboard movement and copy after editing. See [results and risks](VALIDATION.md) and [how placement works](docs/picture-placement.md).
 
 First reproduce the preview height discrepancy with the gamepad hidden. Compare the editor and live session with system bars visible and hidden. Use the same usable bounds for preview, rendering and input mapping.
 

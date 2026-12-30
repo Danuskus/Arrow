@@ -237,6 +237,23 @@ public class ArrowStyleTest {
     }
     private static ArrowBoard.Item to(ArrowBoard b){return b.item(b.count()-1);}
 
+    @Test public void duplicateFindsAnOffGridGapInACrowdedLayout(){
+        ArrowBoard b=board(720,640);
+        int n=add(b,null,Mode.HOLD);
+        for(int i=2;i<n;i++)b.item(i).visible=false;
+        // A 52 dp button fits at x=151..153, between the old 12 dp search steps.
+        b.item(0).box=new RectF(0,0,151,b.h);
+        b.item(1).box=new RectF(205,0,b.w,b.h);
+        b.item(0).visible=b.item(1).visible=true;
+        b.item(n).box=new RectF(151,80,203,132);
+        pick(b,n);
+        assertTrue(b.duplicate());
+        RectF copy=to(b).box;
+        assertEquals(52,copy.width(),.01f);
+        assertTrue(copy.toString(),copy.left>=151 && copy.right<=205);
+        assertFalse(RectF.intersects(copy,b.item(n).box));
+    }
+
     @Test public void aFullLayoutSaysSoAndOnlyCustomFrontButtonsCopy(){
         ArrowBoard b=board(2184,984);
         pick(b,0);assertFalse(b.canDuplicate());assertFalse(b.duplicate());

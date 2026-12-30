@@ -441,22 +441,42 @@ final class ArrowBoard {
         i.key=Key.A;i.round=i.lock=i.custom=true;i.behavior=ArrowCoverLayout.Mode.HOLD;
         return i;
     }
-    /** The clear space nearest to a point. Without any, the place that covers the least. */
+    /** Nearest clear spot. Prefer the least overlap if the layout has no room. */
     private RectF free(float width,float height,float nearX,float nearY){
-        RectF best=null;
-        float lowest=Float.MAX_VALUE;
-        // Keep the editor gear reachable.
-        for(float y=height/2;y<=h-height/2;y+=12)for(float x=width/2;x<=w-width/2;x+=12){
-            RectF r=ArrowSnap.fit(x,y,width,height,w,h);
-            float cost=(float)Math.hypot(x-nearX,y-nearY);
-            if(r.top<42 && (xbox?Math.abs(x-w/2)<Math.max(52,width/2+26): r.left<50))cost+=10000;
-            for(Item other:state.items)if(other.visible && RectF.intersects(r,other.box)){
-                RectF crop=new RectF(r);crop.intersect(other.box);
-                cost+=500+crop.width()*crop.height();
-            }
-            if(cost<lowest){best=r;lowest=cost;}
+        width=Math.min(w,width);
+        height=Math.min(h,height);
+        RectF target=ArrowSnap.fit(nearX,nearY,width,height,w,h);
+        // A nearest open position lies on the target axes or against an edge.
+        // Sampling at a fixed interval can skip narrow gaps entirely.
+        LinkedHashSet<Float> xs=new LinkedHashSet<>(),ys=new LinkedHashSet<>();
+        xs.add(target.left);xs.add(0f);xs.add(w-width);
+        ys.add(target.top);ys.add(0f);ys.add(h-height);
+        RectF gear=xbox?new RectF(w/2-26,0,w/2+26,42):new RectF(0,0,50,42);
+        List<RectF> obstacles=new ArrayList<>();
+        obstacles.add(gear);
+        for(Item other:state.items)if(other.visible)obstacles.add(other.box);
+        for(RectF box:obstacles){
+            xs.add(box.left-width);xs.add(box.right);
+            ys.add(box.top-height);ys.add(box.bottom);
         }
-        return best==null?ArrowSnap.fit(nearX,nearY,width,height,w,h):best;
+        RectF best=null;
+        float least=Float.MAX_VALUE;
+        double nearest=Double.MAX_VALUE;
+        for(float y:ys)for(float x:xs){
+            if(x<0 || y<0 || x>w-width || y>h-height)continue;
+            RectF r=new RectF(x,y,x+width,y+height);
+            float overlap=0;
+            for(RectF box:obstacles)if(RectF.intersects(r,box)){
+                if(box==gear){overlap=Float.MAX_VALUE;break;}
+                overlap+=(Math.min(r.right,box.right)-Math.max(x,box.left))
+                        *(Math.min(r.bottom,box.bottom)-Math.max(y,box.top));
+            }
+            double distance=Math.hypot(x-target.left,y-target.top);
+            if(overlap<least || (overlap==least && distance<nearest)){
+                best=r;least=overlap;nearest=distance;
+            }
+        }
+        return best==null?target:best;
     }
     boolean canDuplicate(){return !rear && selection.size()==1 && item(first()).custom;}
     /** Copies a custom front button next to it and selects the copy. False when the layout is full. */

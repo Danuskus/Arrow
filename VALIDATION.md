@@ -23,9 +23,23 @@ Try and saved play had 0 differing pixels for all seven colors at three opacitie
 
 ![Play with mixed colors and opacity: handheld, Classic and cover](docs/images/a4-play.png)
 
-### Checks
+### Independent review
 
-The Android 15 test runtime is still unavailable here. **These ran in a copy with Android 15 tests set to Android 13. The committed configurations still need a run.**
+The original Build 27 placement search sampled every 12 dp. In a 54 dp gap from x=151 to 205, it placed a 52 dp copy at x=156 to 208. The new regression test reproduced that 3 dp overlap. Add and Duplicate now check the edges of visible controls, the editor gear and the screen. They prefer the nearest clear position and fall back to minimizing overlap when there is no clear position.
+
+A separate geometry check compared the new search with an exhaustive 1 dp search in 3,000 generated layouts. In all 2,699 with room, it found a clear position at least as close as the best sampled position.
+
+Reviewed from `f90f6ce36a6198d4d3040bf49a5c4e5d92d067f1`. The corrected arm64 build passed 319/319 debug and 309/309 release tests on the committed Android 13 and 15 configurations, including the controller-light test. No tests were skipped.
+
+- Lint found 0 errors and 406 warnings. The three additional warnings cover a draw allocation and constructor in ArrowStyleSample and the touch override on the opacity slider. Check slider accessibility on a phone.
+- Verified the keyboard bridge, tester and release package separation, 16 KB APK alignment and update certificate against Build 26.
+- Offline Chromium form checks passed, including copy, edit and recopy.
+- Signed private tester SHA-256 `9d808393ed3e5181179155b355efdb93ccdd87e9bda97e75c985e63bd2e41f57`.
+- Physical Fold7 checks are pending. No public release.
+
+### Original implementation checks
+
+The original run used Android 13 in place of Android 15 in a separate copy.
 
 | Check | Result |
 | --- | --- |
