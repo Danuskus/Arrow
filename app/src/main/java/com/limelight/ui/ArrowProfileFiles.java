@@ -34,6 +34,7 @@ public final class ArrowProfileFiles extends Activity implements ArrowProfileMen
         launch(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                 .setType("application/json").putExtra(Intent.EXTRA_TITLE,"Arrow-"+name+".json"),2);
     }
+    @Override public void edit(){startActivity(new Intent(this,ArrowOfflineEditor.class));}
     private void launch(Intent intent,int request){
         try {startActivityForResult(intent,request);}
         catch(android.content.ActivityNotFoundException e){message("No file picker available.");}

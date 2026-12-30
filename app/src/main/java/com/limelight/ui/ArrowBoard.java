@@ -6,6 +6,7 @@ import android.graphics.RectF;
 import android.widget.FrameLayout;
 import com.limelight.binding.input.ArrowControllerOverlay.Key;
 import com.limelight.binding.input.virtual_controller.VirtualController;
+import com.limelight.binding.input.virtual_controller.VirtualControllerConfigurationLoader;
 import com.limelight.binding.input.virtual_controller.VirtualControllerElement;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -27,6 +28,16 @@ final class ArrowBoard {
         ArrowCoverLayout.Mode behavior;
         int symbol;
         String caption="";
+        boolean sameBox(Item o){
+            return Math.abs(box.left-o.box.left)<.01f && Math.abs(box.top-o.box.top)<.01f
+                    && Math.abs(box.right-o.box.right)<.01f && Math.abs(box.bottom-o.box.bottom)<.01f;
+        }
+        boolean same(Item o){
+            return id==o.id && sameBox(o) && visible==o.visible && round==o.round && lock==o.lock && square==o.square
+                    && custom==o.custom && behavior==o.behavior && symbol==o.symbol && caption.equals(o.caption)
+                    && opacity==o.opacity && key==o.key && (shortcut==null?o.shortcut==null:o.shortcut!=null
+                    && shortcut.label.equals(o.shortcut.label) && shortcut.chord.equals(o.shortcut.chord));
+        }
         static Item from(int id,ArrowCoverLayout.Pad p,float width,float height){
             Item item=new Item(id,p.box(width,height,false),"");
             item.custom=true;
@@ -60,8 +71,19 @@ final class ArrowBoard {
         final List<Item> items=new ArrayList<>();
         ArrowGrid grid=new ArrowGrid();
         boolean haptics;
+        /** The panel these positions belong to. */
+        float w,h,density;
+        /** Set after a screen change. Returning to the first screen restores it exactly. Never edited. */
+        State source;
+        boolean on(float w,float h,float density){return this.w==w && this.h==h && this.density==density;}
+        boolean same(State o){
+            if(items.size()!=o.items.size() || haptics!=o.haptics || !grid.same(o.grid))return false;
+            for(int i=0;i<items.size();i++)if(!items.get(i).same(o.items.get(i)))return false;
+            return true;
+        }
         State copy(){
             State out=new State();
+            out.w=w;out.h=h;out.density=density;out.source=source;
             for(Item i:items) out.items.add(i.copy());
             out.grid=grid.copy();out.haptics=haptics;
             return out;
@@ -71,14 +93,15 @@ final class ArrowBoard {
     final ArrowProfiles profiles;
     final String profile;
     final boolean rear,xbox;
-    final float w,h,density;
+    float w,h,density;
     final LinkedHashSet<Integer> selection=new LinkedHashSet<>();
     final ArrayDeque<State> undo=new ArrayDeque<>(),redo=new ArrayDeque<>();
     State state;
     Mode mode=Mode.MOVE;
     int match=-1;
     private State before;
-    private boolean clippedHistory;
+    /** What is saved now. */
+    private State base;
     float guideX=-1,guideY=-1;
     int matched=-1;
 
@@ -91,10 +114,13 @@ final class ArrowBoard {
         this.density=density;
         w=pxWidth/density;h=pxHeight/density;
         state=load(false);
+        base=state.copy();
         select(0);
     }
+    int pixels(float dp){return Math.round(dp*density);}
     private State load(boolean defaults) {
         State out=new State();
+        out.w=w;out.h=h;out.density=density;
         if (rear) {
             ArrowCoverLayout cover=defaults?new ArrowCoverLayout():ArrowCoverLayout.load(context);
             out.haptics=cover.haptics;out.grid=cover.grid;
@@ -153,26 +179,124 @@ final class ArrowBoard {
                 cover.pads[n]=i.pad(w,h);
             }
             cover.save(context);
+            base=state.copy();
         } else try {
-            SharedPreferences.Editor e=profiles.front(profile,xbox).edit();
+            SharedPreferences saved=profiles.front(profile,xbox);
+            SharedPreferences.Editor e=saved.edit();
             org.json.JSONArray extra=new org.json.JSONArray();
             for(Item i:state.items) {
                 if(i.custom){
                     extra.put(ArrowCoverLayout.writePad(i.pad(w,h)));
                     continue;
                 }
-                RectF b=i.box;
-                JSONObject o=new JSONObject().put("LEFT",Math.round(b.left*density)).put("TOP",Math.round(b.top*density))
-                    .put("WIDTH",Math.max(1,Math.round(b.width()*density))).put("HEIGHT",Math.max(1,Math.round(b.height()*density)))
-                    .put("PANEL_W",Math.round(w*density)).put("PANEL_H",Math.round(h*density))
-                    .put("ENABLED",i.visible).put("OPACITY",i.opacity).put("LOCK",i.lock);
+                // A control the player left alone keeps the numbers it was saved with. Rewriting them for
+                // this screen would shrink it again on the other one.
+                Item old=original(i.id);
+                JSONObject kept=old==null?null:stored(saved,i.id);
+                if(kept!=null && i.same(old))continue;
+                JSONObject o=kept!=null && i.sameBox(old)?kept:place(i);
+                o.put("ENABLED",i.visible).put("OPACITY",i.opacity).put("LOCK",i.lock);
                 e.putString(""+i.id,o.toString());
             }
             e.putString(ArrowCoverLayout.EXTRAS,extra.toString()).apply();
-            profiles.current().edit().putBoolean("pad_vibrate",state.haptics)
-                .putString(xbox?"grid_xbox":"grid_classic",state.grid.json().toString()).apply();
+            SharedPreferences.Editor options=profiles.current().edit();
+            if(state.haptics!=base.haptics)options.putBoolean("pad_vibrate",state.haptics);
+            if(!state.grid.same(base.grid))options.putString(xbox?"grid_xbox":"grid_classic",state.grid.json().toString());
+            options.apply();
         } catch(JSONException e) {return "Could not save the layout.";}
+        base=state.copy();
         return null;
+    }
+    private Item original(int id){
+        for(Item i:base.items)if(!i.custom && i.id==id)return i;
+        return null;
+    }
+    private JSONObject stored(SharedPreferences saved,int id){
+        try {
+            JSONObject o=new JSONObject(saved.getString(""+id,""));
+            o.getBoolean("ENABLED");
+            // Play ignores entries without a usable panel, so they aren't worth keeping.
+            return VirtualControllerConfigurationLoader.fit(new JSONObject(o.toString()),pixels(w),pixels(h),xbox)?o:null;
+        } catch(JSONException|ClassCastException damaged) {return null;}
+    }
+    private JSONObject place(Item i) throws JSONException {
+        RectF b=i.box;
+        return new JSONObject().put("LEFT",pixels(b.left)).put("TOP",pixels(b.top))
+                .put("WIDTH",Math.max(1,pixels(b.width()))).put("HEIGHT",Math.max(1,pixels(b.height())))
+                .put("PANEL_W",pixels(w)).put("PANEL_H",pixels(h));
+    }
+
+    /** The draft as play would show it, for Try mode. Nothing is saved. */
+    ArrowTryLayout tryDraft(){
+        ArrowTryLayout draft=new ArrowTryLayout(xbox,state.haptics);
+        try {
+            for(Item i:state.items) {
+                if(i.custom)draft.pads.add(i.pad(w,h));
+                else draft.elements.put(""+i.id,place(i).put("ENABLED",i.visible).put("OPACITY",i.opacity));
+            }
+        } catch(JSONException impossible) {throw new IllegalStateException(impossible);}
+        return draft;
+    }
+    ArrowCoverLayout coverDraft(){
+        ArrowCoverLayout cover=new ArrowCoverLayout();
+        cover.haptics=state.haptics;
+        for(int n=0;n<count();n++)cover.pads[n]=item(n).pad(w,h);
+        return cover;
+    }
+
+    /** Folding or rotating gives play a new panel. Move the whole draft there by the rules play uses. */
+    boolean retarget(int pxWidth,int pxHeight,float newDensity){
+        float nw=pxWidth/newDensity,nh=pxHeight/newDensity;
+        if(rear || pxWidth<2 || pxHeight<2 || state.on(nw,nh,newDensity))return false;
+        end(true);
+        java.util.Map<String,State> loaded=new java.util.HashMap<>();
+        State fresh=loadAt(loaded,nw,nh,newDensity);
+        state=move(state,fresh,loaded);
+        for(ArrayDeque<State> history:java.util.Arrays.asList(undo,redo)){
+            List<State> moved=new ArrayList<>();
+            for(State s:history)moved.add(move(s,fresh,loaded));
+            history.clear();history.addAll(moved);
+        }
+        base=fresh.copy();
+        w=nw;h=nh;density=newDensity;match=-1;
+        return true;
+    }
+    private State loadAt(java.util.Map<String,State> loaded,float nw,float nh,float nd){
+        String key=nw+" "+nh+" "+nd;
+        State found=loaded.get(key);
+        if(found==null){
+            float ow=w,oh=h,od=density;
+            w=nw;h=nh;density=nd;
+            try {found=load(false);} finally {w=ow;h=oh;density=od;}
+            loaded.put(key,found);
+        }
+        return found;
+    }
+    private State move(State s,State fresh,java.util.Map<String,State> loaded){
+        State from=s.source!=null?s.source:s;
+        if(from.on(fresh.w,fresh.h,fresh.density)){
+            State back=from.copy();back.source=null;return back;
+        }
+        State saved=loadAt(loaded,from.w,from.h,from.density);
+        State to=from.copy();
+        to.w=fresh.w;to.h=fresh.h;to.density=fresh.density;to.source=from;
+        int width=Math.round(to.w*to.density),height=Math.round(to.h*to.density);
+        for(int n=0;n<to.items.size();n++){
+            Item i=to.items.get(n);
+            if(i.custom){i.box=i.pad(from.w,from.h).box(to.w,to.h,false);continue;}
+            // An untouched control lands where play puts the saved one.
+            if(n<saved.items.size() && i.sameBox(saved.items.get(n))){i.box=new RectF(fresh.items.get(n).box);continue;}
+            RectF b=i.box;float d=from.density;
+            try {
+                JSONObject o=new JSONObject().put("LEFT",Math.round(b.left*d)).put("TOP",Math.round(b.top*d))
+                        .put("WIDTH",Math.max(1,Math.round(b.width()*d))).put("HEIGHT",Math.max(1,Math.round(b.height()*d)))
+                        .put("PANEL_W",Math.round(from.w*d)).put("PANEL_H",Math.round(from.h*d));
+                VirtualControllerConfigurationLoader.fit(o,width,height,xbox);
+                i.box=ArrowSnap.fit((o.getInt("LEFT")+o.getInt("WIDTH")/2f)/to.density,(o.getInt("TOP")+o.getInt("HEIGHT")/2f)/to.density,
+                        o.getInt("WIDTH")/to.density,o.getInt("HEIGHT")/to.density,to.w,to.h);
+            } catch(JSONException impossible) {throw new IllegalStateException(impossible);}
+        }
+        return to;
     }
 
     int count(){return state.items.size();}
@@ -231,10 +355,13 @@ final class ArrowBoard {
     void toggle(int n){if(!selection.remove(n))selection.add(n);match=-1;}
     void setMode(Mode m){mode=m;match=-1;if(m==Mode.SELECT)selection.clear();}
     void record(State previous){
-        if(undo.size()>=30){undo.removeFirst();clippedHistory=true;}
+        // A drag that ends where it began isn't an edit.
+        if(previous.same(state))return;
+        state.source=null;
+        if(undo.size()>=30)undo.removeFirst();
         undo.addLast(previous);redo.clear();match=-1;
     }
-    boolean dirty(){return !undo.isEmpty() || clippedHistory;}
+    boolean dirty(){return !state.same(base);}
     void edit(Runnable mutation){State old=state.copy();mutation.run();record(old);}
     void reset(){edit(()->state=load(true));select(0);}
     void undo(){if(!undo.isEmpty()){redo.addLast(state);state=undo.removeLast();afterHistory();}}

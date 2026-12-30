@@ -392,6 +392,40 @@ public class VirtualControllerConfigurationLoader {
         c.setOpacity(Math.max(40,c.appearance().oscOpacity));
     }
 
+    /**
+     * Fits a saved position to a panel, in pixels. The editor uses it too when the screen changes.
+     * Returns false for an entry that has no usable reference panel.
+     */
+    public static boolean fit(JSONObject data, int panelWidth, int panelHeight, boolean arrowPreset) throws JSONException {
+        if(arrowPreset || data.has("PANEL_W")) {
+            if(data.optInt("PANEL_W",0)<2 || data.optInt("PANEL_H",0)<2)return false;
+            double sx=panelWidth/(double)data.getInt("PANEL_W");
+            double sy=panelHeight/(double)data.getInt("PANEL_H");
+            int w=Math.max(1,Math.min(panelWidth,(int)Math.round(data.getInt("WIDTH")*Math.min(sx,sy))));
+            int h=Math.max(1,Math.min(panelHeight,(int)Math.round(data.getInt("HEIGHT")*Math.min(sx,sy))));
+            data.put("WIDTH",w);data.put("HEIGHT",h);
+            data.put("LEFT",Math.max(0,Math.min(panelWidth-w,(int)Math.round(data.getInt("LEFT")*sx))));
+            data.put("TOP",Math.max(0,Math.min(panelHeight-h,(int)Math.round(data.getInt("TOP")*sy))));
+        } else {
+            // Older classic layouts used raw screen pixels without a reference panel.
+            int w=Math.max(1,Math.min(panelWidth,data.getInt("WIDTH")));
+            int h=Math.max(1,Math.min(panelHeight,data.getInt("HEIGHT")));
+            data.put("WIDTH",w);data.put("HEIGHT",h);
+            data.put("LEFT",Math.max(0,Math.min(panelWidth-w,data.getInt("LEFT"))));
+            data.put("TOP",Math.max(0,Math.min(panelHeight-h,data.getInt("TOP"))));
+        }
+        return true;
+    }
+
+    static void loadDraft(VirtualController controller, java.util.Map<String,JSONObject> draft) {
+        for (VirtualControllerElement element : controller.getElements()) {
+            JSONObject data = draft.get(""+element.elementId);
+            if (data != null) try {
+                element.loadConfiguration(data);
+            } catch (JSONException e) { throw new IllegalStateException(e); }
+        }
+    }
+
     public static void loadFromPreferences(final VirtualController controller, final Context context) {
         SharedPreferences pref = com.limelight.ui.ArrowProfiles.front(context,controller.isArrowPreset());
 
@@ -402,29 +436,13 @@ public class VirtualControllerConfigurationLoader {
             if (jsonConfig != null) {
                 try {
                     JSONObject data=new JSONObject(jsonConfig);
-                    if(controller.isArrowPreset() || data.has("PANEL_W")) {
-                        if(data.optInt("PANEL_W",0)<2 || data.optInt("PANEL_H",0)<2)continue;
-                        double sx=controller.panelWidth()/(double)Math.max(1,data.optInt("PANEL_W",controller.panelWidth()));
-                        double sy=controller.panelHeight()/(double)Math.max(1,data.optInt("PANEL_H",controller.panelHeight()));
-                        int w=Math.max(1,Math.min(controller.panelWidth(),(int)Math.round(data.getInt("WIDTH")*Math.min(sx,sy))));
-                        int h=Math.max(1,Math.min(controller.panelHeight(),(int)Math.round(data.getInt("HEIGHT")*Math.min(sx,sy))));
-                        data.put("WIDTH",w);data.put("HEIGHT",h);
-                        data.put("LEFT",Math.max(0,Math.min(controller.panelWidth()-w,(int)Math.round(data.getInt("LEFT")*sx))));
-                        data.put("TOP",Math.max(0,Math.min(controller.panelHeight()-h,(int)Math.round(data.getInt("TOP")*sy))));
-                    } else {
-                        // Older classic layouts used raw screen pixels without a reference panel.
-                        int w=Math.max(1,Math.min(controller.panelWidth(),data.getInt("WIDTH")));
-                        int h=Math.max(1,Math.min(controller.panelHeight(),data.getInt("HEIGHT")));
-                        data.put("WIDTH",w);data.put("HEIGHT",h);
-                        data.put("LEFT",Math.max(0,Math.min(controller.panelWidth()-w,data.getInt("LEFT"))));
-                        data.put("TOP",Math.max(0,Math.min(controller.panelHeight()-h,data.getInt("TOP"))));
-                    }
+                    if(!fit(data,controller.panelWidth(),controller.panelHeight(),controller.isArrowPreset()))continue;
                     element.loadConfiguration(data);
                 } catch (JSONException e) {
                     e.printStackTrace();
 
-                    // Remove the corrupt element from the preferences
-                    pref.edit().remove(prefKey).apply();
+                    // Play repairs a corrupt element. Opening the editor must not change a profile.
+                    if (controller.isLive()) pref.edit().remove(prefKey).apply();
                 }
             }
         }

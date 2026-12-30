@@ -25,7 +25,13 @@ public final class ArrowLayoutEditor extends ArrowStyle {
     private final Button[] modes=new Button[4];
     private final LinearLayout controls,header;
     private final TextView title;
-    private final HorizontalScrollView labels;
+    private final HorizontalScrollView labels,actionStrip;
+    private final Button cancel,save,tryButton;
+    private final FrameLayout stage;
+    private final View tools;
+    private final TextView held;
+    ArrowTryPanel trying;
+    private float[] waiting;
     private AlertDialog pop;
     private boolean jump,committed;
     public boolean committed(){return committed;}
@@ -52,8 +58,13 @@ public final class ArrowLayoutEditor extends ArrowStyle {
                     addView(labels,getChildCount()-1,pickerRow);
                 }
                 title.setVisibility(compact?GONE:VISIBLE);
-                hint.setVisibility(compact?GONE:VISIBLE);
+                hint.setVisibility(compact?GONE:trying!=null?INVISIBLE:VISIBLE);
                 super.onMeasure(widthSpec,heightSpec);
+            }
+            @Override public void onWindowFocusChanged(boolean focused){
+                super.onWindowFocusChanged(focused);
+                // A screen change waits while a dialog is open, because its numbers belong to the old panel.
+                if(focused)post(ArrowLayoutEditor.this::moveIfWaiting);
             }
         };
         root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(BG);
@@ -61,12 +72,13 @@ public final class ArrowLayoutEditor extends ArrowStyle {
         header=layout(false);root.addView(header);
         title=text(rear?"Cover layout":"Gamepad layout",18,TEXT);
         title.setTypeface(Typeface.DEFAULT_BOLD);header.addView(title,flex());
-        add(header,button("Cancel",this::requestExit));
-        Button save=button("Save",this::save);style(save,true);add(header,save);
+        tryButton=button(a.getString(R.string.ar_try),this::toggleTry);tryButton.setTag("try");add(header,tryButton);
+        cancel=button("Cancel",this::requestExit);add(header,cancel);
+        save=button("Save",this::save);style(save,true);add(header,save);
         hint=text("",13,MUTED);hint.setMinLines(1);hint.setMaxLines(2);
         hint.setEllipsize(android.text.TextUtils.TruncateAt.END);root.addView(hint);
 
-        FrameLayout stage=new FrameLayout(a);
+        stage=new FrameLayout(a);
         root.addView(stage,new LinearLayout.LayoutParams(-1,0,1));
         canvas=new ArrowEditorCanvas(a,board,this::refresh);
         FrameLayout.LayoutParams panel=new FrameLayout.LayoutParams(-1,-1);panel.topMargin=dp(58);
@@ -92,7 +104,17 @@ public final class ArrowLayoutEditor extends ArrowStyle {
         undo=button("Undo",()->{board.undo();refresh();});add(commands,undo);
         redo=button("Redo",()->{board.redo();refresh();});add(commands,redo);
         bar.addView(strip(commands),new LinearLayout.LayoutParams(-2,-2));
+        tools=bar;
         stage.addView(bar,new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL));
+        held=text("",14,TEXT);
+        held.setTag("held");
+        held.setBackground(shape(SURFACE,15));held.setGravity(Gravity.CENTER);
+        held.setPadding(dp(14),dp(8),dp(14),dp(8));
+        held.setVisibility(View.GONE);
+        held.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        FrameLayout.LayoutParams status=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);
+        status.setMargins(dp(4),dp(6),dp(4),0);
+        stage.addView(held,status);
         stage.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
             if(r-l!=or-ol||b-t!=ob-ot) {bar.setTranslationX(0);bar.setTranslationY(0);}
         });
@@ -108,7 +130,7 @@ public final class ArrowLayoutEditor extends ArrowStyle {
         add(actions,button("Haptics",this::haptics));
         add(actions,button("Profiles",this::profiles));
         add(actions,button("Reset",this::reset));
-        root.addView(strip(actions));
+        actionStrip=strip(actions);root.addView(actionStrip);
         dialog.setContentView(root);
         refresh();
     }
@@ -116,13 +138,71 @@ public final class ArrowLayoutEditor extends ArrowStyle {
     public void show(Runnable dismissed){
         dialog.setOnDismissListener(d->{
             if(pop!=null)pop.dismiss();
+            stopTry();
             dismissed.run();
             if(jump&&!a.isFinishing())switchProfiles.run();
         });
         dialog.show();
     }
     public void dismiss(){dialog.dismiss();}
+    /** Lets go of everything held in Try mode. The draft stays open. */
+    public void pause(){if(trying!=null)trying.release();canvas.cancelGesture();}
+
+    /** Moves the draft to the panel play now has. Unsaved edits, undo and redo come along. */
+    public void retarget(int width,int height,float density){
+        if(board.rear||width<2||height<2)return;
+        waiting=new float[]{width,height,density};
+        moveIfWaiting();
+    }
+    private void moveIfWaiting(){
+        if(waiting==null || (pop!=null&&pop.isShowing()))return;
+        float[] to=waiting;waiting=null;
+        if(board.state.on(to[0]/to[2],to[1]/to[2],to[2]))return;
+        boolean resume=trying!=null;
+        stopTry();
+        canvas.cancelGesture();
+        board.retarget((int)to[0],(int)to[1],to[2]);
+        canvas.refit();
+        refresh();
+        if(resume)toggleTry();
+    }
+
+    /** The real controls from this draft. They answer on screen only. */
+    private void toggleTry(){
+        if(trying!=null){stopTry();refresh();return;}
+        canvas.cancelGesture();
+        String[] last={""};
+        trying=new ArrowTryPanel(a,board,names->{
+            if(!names.isEmpty())last[0]=android.text.TextUtils.join(" + ",names);
+            held.setText(!names.isEmpty()?a.getString(R.string.ar_try_held,last[0]):
+                    last[0].isEmpty()?a.getString(R.string.ar_try_ready):a.getString(R.string.ar_try_last,last[0]));
+        });
+        FrameLayout.LayoutParams panel=new FrameLayout.LayoutParams((FrameLayout.LayoutParams)canvas.getLayoutParams());
+        stage.addView(trying,stage.indexOfChild(canvas)+1,panel);
+        held.setText(R.string.ar_try_ready);
+        showTools(false);
+    }
+    private void stopTry(){
+        if(trying==null)return;
+        ArrowTryPanel old=trying;
+        trying=null;
+        old.release();
+        stage.removeView(old);
+        showTools(true);
+    }
+    private void showTools(boolean show){
+        // Keep their space so the controls don't move between editing and trying.
+        int hidden=show?View.VISIBLE:View.INVISIBLE;
+        for(View v:new View[]{canvas,tools,labels,actionStrip})v.setVisibility(hidden);
+        // The header keeps its height through the Try button.
+        cancel.setVisibility(show?View.VISIBLE:View.GONE);save.setVisibility(show?View.VISIBLE:View.GONE);
+        hint.requestLayout();
+        held.setVisibility(show?View.GONE:View.VISIBLE);
+        tryButton.setText(show?R.string.ar_try:R.string.ar_try_done);
+        style(tryButton,!show);
+    }
     private void requestExit(){
+        if(trying!=null){toggleTry();return;}
         if(!board.dirty()){dialog.cancel();return;}
         if(pop!=null && pop.isShowing())return;
         pop=new AlertDialog.Builder(a).setMessage(R.string.ar_discard_layout)
@@ -130,6 +210,8 @@ public final class ArrowLayoutEditor extends ArrowStyle {
                 .setPositiveButton(R.string.ar_discard,(d,i)->dialog.cancel()).show();
     }
     private void save(){
+        // Nothing changed, so there is nothing to write.
+        if(!board.dirty()){dialog.dismiss();return;}
         String problem=board.save();
         if(problem!=null){Toast.makeText(a,problem,Toast.LENGTH_LONG).show();return;}
         committed=true;dialog.dismiss();
@@ -156,7 +238,9 @@ public final class ArrowLayoutEditor extends ArrowStyle {
     }
     private void enabled(Button b,boolean value){b.setEnabled(value);b.setAlpha(value?1f:.45f);}
     private void refresh(){
+        moveIfWaiting();
         for(int i=0;i<modes.length;i++)style(modes[i],board.mode.ordinal()==i);
+        enabled(save,board.dirty());
         enabled(undo,!board.undo.isEmpty());enabled(redo,!board.redo.isEmpty());
         int n=board.selection.size();
         enabled(properties,n==1);enabled(arrange,n>1);enabled(assign,n==1);

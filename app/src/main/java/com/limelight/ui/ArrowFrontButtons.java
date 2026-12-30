@@ -20,6 +20,7 @@ public final class ArrowFrontButtons {
     private ArrowButtonInput state;
     private ArrowButtonFace face;
     private boolean haptics;
+    private Runnable watcher;
 
     public ArrowFrontButtons(FrameLayout panel,Runnable changed){
         this.panel=panel;
@@ -27,7 +28,14 @@ public final class ArrowFrontButtons {
     }
     public ArrowControllerOverlay.State output(){return output.get();}
     public void attach(boolean xbox,ArrowKeySender keys,boolean vibrate){
-        Pad[] pads=ArrowCoverLayout.loadExtras(panel.getContext(),xbox);
+        attach(ArrowCoverLayout.loadExtras(panel.getContext(),xbox),keys,vibrate);
+    }
+    public void preview(ArrowTryLayout draft,Runnable watcher){
+        this.watcher=watcher;
+        attach(draft.pads.toArray(new Pad[0]),draft.keys,draft.haptics);
+    }
+    public List<String> held(){return state==null?new ArrayList<>():state.held();}
+    private void attach(Pad[] pads,ArrowKeySender keys,boolean vibrate){
         if(pads.length==0)return;
         haptics=vibrate;
         if(face==null)face=new ArrowButtonFace(panel.getContext());
@@ -54,6 +62,7 @@ public final class ArrowFrontButtons {
         if(old.buttons!=now.buttons || old.leftTrigger!=now.leftTrigger || old.rightTrigger!=now.rightTrigger)
             changed.run();
         for(ButtonView v:views)v.update();
+        if(watcher!=null)watcher.run();
     }
     public void release(){
         if(state==null)return;

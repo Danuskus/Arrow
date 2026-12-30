@@ -28,6 +28,11 @@ final class ArrowButtonInput {
         }
     }
     boolean active(int n){return (active & (1<<n))!=0;}
+    java.util.List<String> held(){
+        java.util.List<String> names=new java.util.ArrayList<>();
+        for(int i=0;i<pads.length;i++)if(active(i))names.add(pads[i].label());
+        return names;
+    }
     int mask(){
         int result=0;
         for(int i=0;i<pads.length;i++)

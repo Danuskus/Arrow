@@ -22,6 +22,13 @@ public final class ArrowControllerOverlay {
         public int mask() { return this == OFF ? 0 : 1 << ordinal(); }
     }
     private static final Key[] KEYS = Key.values();
+    /** Names for the buttons set in a controller packet. */
+    public static java.util.List<String> labels(int buttons) {
+        java.util.List<String> names=new java.util.ArrayList<>();
+        for (Key key : KEYS) if (key.flag!=0 && (buttons & key.flag)==key.flag) names.add(key==Key.LB || key==Key.RB ? key.name() : key.label);
+        if ((buttons & ControllerPacket.TOUCHPAD_FLAG)!=0) names.add("Trackpad");
+        return names;
+    }
     public static final class State {
         public final boolean enabled;
         public final int buttons;

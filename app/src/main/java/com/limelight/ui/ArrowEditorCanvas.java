@@ -31,9 +31,18 @@ final class ArrowEditorCanvas extends View {
         setContentDescription("Layout preview. Tap a control or drag in Move and Resize modes.");
     }
     @Override protected void onSizeChanged(int w,int h,int ow,int oh) {
+        refit();
+    }
+    void refit(){
         cancelGesture();
-        scale=Math.max(.001f,Math.min((w-12*dp)/board.w,(h-12*dp)/board.h));
-        ox=(w-scale*board.w)/2;oy=(h-scale*board.h)/2;
+        float[] fit=fit(getWidth(),getHeight(),board,dp);
+        scale=fit[0];ox=fit[1];oy=fit[2];
+        invalidate();
+    }
+    /** Scale and position of the panel, shared with Try mode so controls stay where they were. */
+    static float[] fit(int w,int h,ArrowBoard board,float dp){
+        float scale=Math.max(.001f,Math.min((w-12*dp)/board.w,(h-12*dp)/board.h));
+        return new float[]{scale,(w-scale*board.w)/2,(h-scale*board.h)/2};
     }
     private int hit(float x,float y){
         for(int pass=0;pass<2;pass++)for(int i=board.count()-1;i>=0;i--){

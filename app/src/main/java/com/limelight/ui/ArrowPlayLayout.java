@@ -1,6 +1,12 @@
 package com.limelight.ui;
 
+import android.app.Activity;
+import android.content.Context;
+import android.content.ContextWrapper;
 import android.graphics.Color;
+import android.graphics.Point;
+import android.graphics.Rect;
+import android.os.Build;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -41,6 +47,8 @@ public final class ArrowPlayLayout {
             }
         });
         root.addOnLayoutChangeListener(rootListener);
+        // Insets can change while the window keeps its size.
+        ViewCompat.setOnApplyWindowInsetsListener(controls,(v,insets)->{v.post(this::apply);return insets;});
     }
     public FrameLayout controls() {return controls;}
     public boolean active() {return active;}
@@ -62,21 +70,47 @@ public final class ArrowPlayLayout {
         FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(width,height,gravity);p.topMargin=top;p.leftMargin=left;
         view.setLayoutParams(p);
     }
+    /** Space left by the system. A full-screen stream hides the bars, so only a split window counts them. */
+    private static Insets insets(View root) {
+        WindowInsetsCompat window=ViewCompat.getRootWindowInsets(root);
+        if(window==null)return Insets.NONE;
+        int types=WindowInsetsCompat.Type.displayCutout();
+        if(windowed(root.getContext()))types|=WindowInsetsCompat.Type.systemBars();
+        return window.getInsets(types);
+    }
+    private static boolean windowed(Context context) {
+        if(Build.VERSION.SDK_INT<Build.VERSION_CODES.N)return false;
+        while(context instanceof ContextWrapper) {
+            if(context instanceof Activity)return ((Activity)context).isInMultiWindowMode();
+            context=((ContextWrapper)context).getBaseContext();
+        }
+        return false;
+    }
+    /** The panel play gives its controls. The editor asks here too, whether or not the gamepad is showing. */
+    public static Point controlsSize(View root,boolean split,int videoPercent) {
+        if(!split)return new Point(root.getWidth(),root.getHeight());
+        Rect area=usable(root);
+        return new Point(area.width(),area.height()-videoHeight(area,videoPercent));
+    }
+    private static Rect usable(View root) {
+        Insets in=insets(root);
+        int left=in.left,top=in.top;
+        return new Rect(left,top,left+Math.max(1,root.getWidth()-left-in.right),top+Math.max(2,root.getHeight()-top-in.bottom));
+    }
+    private static int videoHeight(Rect area,int percent) {return Math.max(1,area.height()*percent/100);}
     public void apply() {
         if(!active) {place(controls,-1,-1,0,0,Gravity.TOP|Gravity.LEFT);return;}
         if(root.getWidth()==0||root.getHeight()==0) return;
-        WindowInsetsCompat wi=ViewCompat.getRootWindowInsets(root);
-        Insets insets=wi==null?Insets.NONE:wi.getInsets(WindowInsetsCompat.Type.systemBars()|WindowInsetsCompat.Type.displayCutout());
-        int w=Math.max(1,root.getWidth()-insets.left-insets.right);
-        int h=Math.max(2,root.getHeight()-insets.top-insets.bottom);
-        int video=Math.max(1,h*videoPercent/100);
-        place(stream,w,video,insets.top,0,Gravity.TOP|Gravity.CENTER_HORIZONTAL);
-        place(background,w,video,insets.top,insets.left,Gravity.TOP|Gravity.LEFT);
-        place(controls,w,h-video,insets.top+video,insets.left,Gravity.TOP|Gravity.LEFT);
+        Rect area=usable(root);
+        int w=area.width(),video=videoHeight(area,videoPercent);
+        // The picture can be narrower than its area. Center it there, not on a screen with a side camera.
+        place(stream,w,video,area.top,area.centerX()-root.getWidth()/2,Gravity.TOP|Gravity.CENTER_HORIZONTAL);
+        place(background,w,video,area.top,area.left,Gravity.TOP|Gravity.LEFT);
+        place(controls,w,area.height()-video,area.top+video,area.left,Gravity.TOP|Gravity.LEFT);
         resetTransform();
     }
     public void resetTransform() {
         stream.setScaleX(1);stream.setScaleY(1);stream.setTranslationX(0);stream.setTranslationY(0);
     }
-    public void close() {controls.removeCallbacks(refreshPanel);root.removeOnLayoutChangeListener(rootListener);}
+    public void close() {ViewCompat.setOnApplyWindowInsetsListener(controls,null);controls.removeCallbacks(refreshPanel);root.removeOnLayoutChangeListener(rootListener);}
 }

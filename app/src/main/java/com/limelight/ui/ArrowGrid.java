@@ -12,6 +12,9 @@ final class ArrowGrid {
         g.spacing=spacing;g.visible=visible;g.grid=grid;g.centers=centers;g.edges=edges;g.sizes=sizes;
         return g;
     }
+    boolean same(ArrowGrid g) {
+        return spacing==g.spacing && visible==g.visible && grid==g.grid && centers==g.centers && edges==g.edges && sizes==g.sizes;
+    }
     static ArrowGrid from(String raw) throws JSONException {
         ArrowGrid g=new ArrowGrid();
         if(raw==null) return g;
