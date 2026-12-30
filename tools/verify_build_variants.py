@@ -8,7 +8,7 @@ from zipfile import ZipFile
 ASSET = "assets/arrow-tests.json"
 QUESTIONS = Path(__file__).resolve().parents[1] / "app/src/debug" / ASSET
 TEST_ONLY = ("ArrowReleaseChecklist", "arrow_checklist", "Release checklist",
-             "arrow-tests.json", "release_tests_", "Copy results",
+             "arrow-tests.json", "release_tests_", "ArrowTestReport", "Copy Arrow ",
              "StreamFacts", "DecodedFrame", "Resolution readout")
 SHARED = ("ArrowTutorialActivity", "arrow_tutorial", "pref_debug_info")
 
