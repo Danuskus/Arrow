@@ -47,9 +47,21 @@ Chromium returned empty storage after about 1 reload in 13. The first version of
 
 ![App checklist, app results and offline form](docs/images/a2-test-form.png)
 
-### Checks run
+### Independent review of Build 25
 
-The Android 15 test runtime was still unavailable from Maven Central, so these ran in a copy with Android 15 tests set to Android 13. **The committed tests target Android 15 and still have to run there.**
+Reviewed [64fe1a3](https://github.com/Danuskus/Arrow/commit/64fe1a3f595e014157eecb9e2e75b26333fa66fe) on the A2 branch. The signed APK uses this Android source. The standalone form includes two review repairs.
+
+- Ran the original Robolectric configurations including Android 15. Debug passed 265/265 and release passed 255/255, with no failures or skips. These suites overlap. ControllerLightTest passed in both.
+- Compared Try and play renders for unfolded, folded and narrow windows. Shared bounds, profile persistence, draft isolation and interruption tests passed. Actual host input and display behavior still require hardware.
+- Reproduced a browser denying access to the clipboard object before the normal fallback could run. One tap now uses the fallback in that case. Reproduced copying a stale snapshot when an edit arrived during a stalled clipboard request. The fallback now stops before writing and the form asks for a new tap.
+- Added both cases to the offline browser test. The full test passed with touch emulation in Chromium, six screen and text configurations, clipboard paste comparisons, blocked access, reload, reset and app report parity. On-device file viewers may differ.
+- Keyboard bridge and package separation checks passed. Lint reported 0 errors and 395 warnings. Verified ARM64, application ID, version code 25, signing certificate matching Build 24, and 16 KB alignment.
+
+Tester SHA-256 `3e3b4e13600a7acdc780a674606a1f413a5448e4c8a0929e1ffcf0110eaeab44`.
+
+### Original implementation checks
+
+The Android 15 test runtime was still unavailable from Maven Central, so these ran in a copy with Android 15 tests set to Android 13. **The independent run above covers the committed configurations.**
 
 | Check | Result |
 | --- | --- |

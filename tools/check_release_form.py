@@ -18,6 +18,7 @@ WATCH = """window.reads=0;if(navigator.clipboard){for(const k of ['read','readTe
 Object.defineProperty(navigator.clipboard,k,{value:()=>{window.reads++;return Promise.reject(Error('read'))}})}
 document.addEventListener('paste',()=>window.reads++,true);"""
 MISSING = "Object.defineProperty(Navigator.prototype,'clipboard',{get:()=>undefined});"
+BLOCKED_ACCESS = "Object.defineProperty(Navigator.prototype,'clipboard',{get:()=>{throw new DOMException('blocked','SecurityError')}});"
 DENIED = "Clipboard.prototype.writeText=()=>Promise.reject(new DOMException('no','NotAllowedError'));"
 SILENT = "Clipboard.prototype.writeText=()=>new Promise(()=>{});"
 NO_COMMAND = "Document.prototype.execCommand=()=>false;"
@@ -66,7 +67,7 @@ def main():
             tab.wait_for_function('p=>document.getElementById("message").textContent.includes(p)', arg=part)
 
         # One tap copies, by whichever way the browser allows. An edit clears the message and the next tap has it.
-        for name, scripts in {'Clipboard API': (), 'no Clipboard API': (MISSING,), 'denied': (DENIED,), 'no answer': (SILENT,)}.items():
+        for name, scripts in {'Clipboard API': (), 'no Clipboard API': (MISSING,), 'denied': (DENIED,), 'blocked access': (BLOCKED_ACCESS,), 'no answer': (SILENT,)}.items():
             tab = phone(*scripts)
             head = tab.evaluate('build')
             tab.tap('#check-01 button:has-text("Pass")')
@@ -97,10 +98,11 @@ def main():
         tab.context.close()
 
         # An edit made while the browser is still deciding is never reported as copied.
-        tab = phone(SILENT)
+        tab = phone(SILENT, "window.fallbacks=0;document.addEventListener('copy',()=>window.fallbacks++);")
         tab.tap('#copy')
         tab.fill('#observations', 'Typed late')
         message(tab, 'Tap Copy again')
+        assert tab.evaluate('window.fallbacks') == 0, 'Fallback copied stale answers'
         tab.context.close()
 
         # Progress survives a reload, clears only on request and leaves other builds alone.

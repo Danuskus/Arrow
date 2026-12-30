@@ -167,14 +167,17 @@ $('copy').onclick=async()=>{
   update();
   const text=report();
   let done=false;
-  if(navigator.clipboard && navigator.clipboard.writeText){
+  // Some embedded viewers refuse even access to the clipboard object.
+  let clipboard;
+  try{clipboard=navigator.clipboard}catch{}
+  if(clipboard){
     // A permission prompt that never answers must not use up the tap.
     const late=new Promise((yes,no)=>setTimeout(no,800));
-    try{await Promise.race([navigator.clipboard.writeText(text),late]);done=true}catch{}
+    try{await Promise.race([clipboard.writeText(text),late]);done=true}catch{}
   }
   if(tap!==taps) return;
-  if(!done && (done=copySelected(text))){getSelection().removeAllRanges();$('copy').focus({preventScroll:true})}
   if(seen!==edits){$('message').textContent='You made a change while copying. Tap Copy again.';return}
+  if(!done && (done=copySelected(text))){getSelection().removeAllRanges();$('copy').focus({preventScroll:true})}
   if(done){$('message').textContent=build+' copied. Paste it into your message.';return}
   $('save').hidden=false;
   select();
