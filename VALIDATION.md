@@ -1,5 +1,53 @@
 # Arrow verification
 
+## 1.1.0-a4 advanced controls
+
+Build 27 · **Not yet tested on a phone.** Use the [device checklist](app/src/debug/assets/arrow-tests.json). Decisions are in [control styles](docs/control-styles.md). Base `e7aabd9cb8a316f1d7d9c660e87de340a258f1e2`.
+
+### Faults found in Build 26
+
+| Fault | Effect | Now |
+| --- | --- | --- |
+| A finger in the empty corner of a round button was handed to a control that was already held | That control stayed pressed until the second finger lifted | Each control says which part of it is real. Reproduced on Build 26 first |
+| Saving the cover worked out every pad's position again | Pads nobody moved drifted by about 0.00000006 | Untouched pads keep their exact numbers |
+
+Two buttons with the same input were tested on Build 26 too. They already released separately, with one press and one release for a shared key.
+
+### Editor, Try and play compared
+
+Try and saved play had 0 differing pixels for all seven colors at three opacities, in Classic, Xbox handheld and on the cover. The editor draws simplified shapes with the same colors. The two samples in the Style row use play's own drawing.
+
+![Style and Try, unfolded](docs/images/a4-unfolded.png)
+
+![Folded, a narrow phone and large text](docs/images/a4-folded-narrow-large.png)
+
+![Play with mixed colors and opacity: handheld, Classic and cover](docs/images/a4-play.png)
+
+### Checks
+
+The Android 15 test runtime is still unavailable here. **These ran in a copy with Android 15 tests set to Android 13. The committed configurations still need a run.**
+
+| Check | Result |
+| --- | --- |
+| Debug suite, Android 13 | 310 of 311 passed |
+| Release suite, Android 13 | 300 of 301 passed |
+| Lint | 0 errors, 406 warnings, 403 in Build 26 |
+| Package comparison, keyboard bridge, 16 KB alignment | Passed |
+| Offline form in Chromium, including copy, edit and recopy | Passed 5 times in a row |
+
+The one failure in both suites is `ControllerLightTest.burstKeepsOnlyLatestColorAndCloseCancelsPendingWork`, as in A1 to A3 on Android 13. It passed on Android 15 in the independent runs. The A3 margin, keyboard, mouse cancellation and placement tests all passed.
+
+Seven behaviors were broken on purpose. Six were caught at once. The seventh, a mixed opacity being overwritten in another layout, needed a stricter test and is now caught.
+
+### Limits and risks
+
+- Colors are checked for contrast by calculation. How they look over a bright game needs the phone.
+- Controls faded on purpose now brighten to 55% while held. Someone who hid a control with 0% opacity will see it when touched.
+- The floating stick option stays invisible until touched, so its color only shows then.
+- The Style slider stops at 10%. **Properties** still takes any number down to 0.
+- Two Tap copies of one controller button within 55 ms count as one press.
+- Automated tests stop at what Arrow hands to the connection. Real games, the physical cover and folding need the checklist.
+
 ## 1.1.0-a3 picture placement
 
 Build 26 · **13 passed, 0 issues, 0 skipped, 0 pending** on the Fold7.

@@ -270,7 +270,7 @@ public class ArrowStyleTest {
             b.begin(2);b.drag(-20,14);b.end(false);
             b.edit(()->{b.item(4).visible=false;b.item(5).opacity=30;});
             pick(b,6);b.setColor(ArrowTint.BLUE);
-            add(b,"Shift",Mode.HOLD);add(b,null,Mode.TOGGLE);
+            add(b,"Shift",Mode.HOLD);slide(b,50);add(b,null,Mode.TOGGLE);
             assertNull(b.save());
             front(xbox).edit().putString("picture_open_land",new ArrowPicture(.2,.3,.6,1).text()).commit();
         }
@@ -362,6 +362,8 @@ public class ArrowStyleTest {
         settings.setXboxPreset(true);
         ArrowBoard other=board(2184,984);
         assertEquals(30,other.item(5).opacity);assertEquals(100,other.item(6).opacity);assertEquals(ArrowTint.AMBER,other.item(6).color);
+        Pad[] extras=ArrowCoverLayout.loadExtras(a,true);
+        assertEquals("a faded custom button keeps its opacity",50,extras[0].opacity);assertEquals(ArrowTint.AMBER,extras[0].color);
     }
 
     @Test public void damagedLayoutsAreLeftForTheirOwner() throws Exception {

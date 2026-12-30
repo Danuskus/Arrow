@@ -54,7 +54,7 @@ final class ArrowStylePanel extends ArrowStyle {
         colors=strip;
         second=layout(false);
         value=text("",13,TEXT);value.setTag("style.value");value.setMaxLines(2);
-        slider=new SeekBar(a){
+        slider=new androidx.appcompat.widget.AppCompatSeekBar(a){
             @Override public boolean onTouchEvent(MotionEvent e){
                 // The row around it must not scroll away with the drag.
                 if(e.getActionMasked()==MotionEvent.ACTION_DOWN && getParent()!=null)getParent().requestDisallowInterceptTouchEvent(true);
