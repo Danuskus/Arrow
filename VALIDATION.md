@@ -2,7 +2,9 @@
 
 ## 1.1.0-a1 desktop clarity tester
 
-Build 24. No Fold7 or live Apollo session has been tested yet. The blur's cause is a hypothesis until the test form comes back.
+Build 24 · **6 passed, 0 issues, 0 skipped, 0 pending** in the [device checklist](app/src/debug/assets/arrow-tests.json).
+
+The update, physical monitor baseline, virtual display switch, fresh virtual launch, 720p/1080p comparison and fold/rotate/reconnect checks all passed. The report contained no resolution readings or comparative sharpness notes. The cause of the original softness remains open. Keep the readout available in testers and leave defaults unchanged.
 
 ### Four sizes to keep apart
 
@@ -35,7 +37,15 @@ Each regression test failed with its repair removed.
 - A metered network uses a quarter of the bitrate unless a metered value is set.
 - Video uses 4:2:0 color, which softens colored text edges at any size.
 
-### Checks
+### Independent Build 24 verification
+
+The private ARM64 tester uses the [A1 implementation](https://github.com/Danuskus/Arrow/commit/b3e9be20e23490447ef220c068b6841206608b96) plus a local adaptation of [Moonlight's poster provider fix](https://github.com/moonlight-stream/moonlight-android/commit/ac389578b6f2bfca107f21e6756355f48f56d81b) and its regression test.
+
+Running the committed Robolectric configurations including Android 15 produced 247 debug and 240 release passes with zero failures or skips. These suites overlap. The controller lighting test passed in both. The keyboard bridge and package checks passed. The release APK excludes the tester features. Lint reported 0 errors and 394 warnings, one more warning than the initial run. The signed tester matches the public 1.0.0 package ID and signing certificate, increases the version code from 23 to 24 and passed 16 KB ZIP alignment verification.
+
+Tester SHA-256 `11c5fefd8cb7a078f1dd980345db90d54f9a7f9f33ec1c6bba51d4cd2e07632a`.
+
+### Original implementation checks
 
 Maven Central was refusing the Android 15 test runtime, so these used temporary copies with Android 15 tests set to Android 13. The committed tests still target Android 15 and must be run there. `ControllerLightTest.burstKeepsOnlyLatestColorAndCloseCancelsPendingWork` failed on both 1.0.0 and A1 in this setup.
 

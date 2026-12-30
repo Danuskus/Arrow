@@ -89,6 +89,8 @@ Find the first mismatch before choosing a fix. If the dimensions agree, check te
 
 ### 2. Editor and local picture placement
 
+[Current assignment — A2, Build 25](docs/A2.md). [A1 device results](VALIDATION.md) are recorded.
+
 First reproduce the preview height discrepancy with the gamepad hidden. Compare the editor and live session with system bars visible and hidden. Use the same usable bounds for preview, rendering and input mapping.
 
 - Edit offline. Move and resize the picture directly, preserve aspect ratio by default, snap to guides, place controls over the picture and reset placement. Local edits must leave the requested stream and Windows display mode unchanged.
@@ -118,5 +120,7 @@ For each candidate such as snapping math or undo history, compare adaptation and
 Evaluate a text-focused desktop mode, shortcuts to bring a window to the active display or move it left and right, and improvements to custom key combinations. Explore opt-in per-app profiles with a manual override, such as a productivity layout for LM Studio. Keep these independent of resolution fixes.
 
 ## After 1.0 — Upstream review
+
+See the [1.1 upstream review](docs/upstream-1.1.md) for A1 display checks, the poster provider follow-up, editor reference code and native maintenance. Refresh the comparison before each release candidate.
 
 Bundle any Xbox USB compatibility changes with the next upstream review after the initial public release. Compare updated Artemis and Moonlight drivers, retain Arrow's existing controller IDs and validate wired and Bluetooth behavior separately on real hardware.
