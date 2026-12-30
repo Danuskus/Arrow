@@ -74,7 +74,7 @@ final class ArrowEditorCanvas extends View {
         float x=(e.getX()-ox)/scale,y=(e.getY()-oy)/scale;
         switch(e.getActionMasked()){
             case MotionEvent.ACTION_DOWN:
-                blocked=false;press=placing()?grab(x,y):hit(x,y);downX=x;downY=y;dragging=false;break;
+                blocked=board.editing();press=placing()?grab(x,y):hit(x,y);downX=x;downY=y;dragging=false;break;
             case MotionEvent.ACTION_MOVE:
                 if(blocked||(placing()?press<-1:press<0))break;
                 float dx=x-downX,dy=y-downY;
@@ -112,13 +112,15 @@ final class ArrowEditorCanvas extends View {
         RectF b=it.box;
         float unit=dp/scale;
         float radius=it.square?2:it.round?Math.min(b.width(),b.height())/2:Math.min(board.rear?16:12,b.height()/2);
-        fill(!it.visible?0x553a1b37:selected?0xff65305a:0xff43243e);
+        boolean tinted=it.color!=ArrowTint.ORIGINAL;
+        fill(!it.visible?0x553a1b37:tinted?0xff000000|it.color.rest:selected?0xff65305a:0xff43243e);
+        // Faint controls stay visible here, so they can still be edited.
         pen.setAlpha(Math.max(50,pen.getAlpha()*it.opacity/100));
         c.drawRoundRect(b,radius,radius,pen);
-        stroke(!it.visible?0xffff858f:selected?ArrowStyle.ACCENT:0xffac88a3,selected?2:1);
+        stroke(!it.visible?0xffff858f:selected?ArrowStyle.ACCENT:tinted?0xff000000|it.color.pressed:0xffac88a3,selected?2:1);
         c.drawRoundRect(b,radius,radius,pen);
         if(!board.rear&&(it.id==12||it.id==13)) {
-            stroke(selected?ArrowStyle.ACCENT:0xffcba6d9,1);
+            stroke(tinted?0xff000000|it.color.pressed:selected?ArrowStyle.ACCENT:0xffcba6d9,1);
             c.drawCircle(b.centerX(),b.centerY(),Math.min(b.width(),b.height())*.24f,pen);
         }
         if(selected||n==board.matched){

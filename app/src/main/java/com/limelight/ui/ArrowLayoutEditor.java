@@ -35,10 +35,13 @@ public final class ArrowLayoutEditor extends ArrowStyle {
     private ArrowPlayLayout.Screen waitingScreen;
     private final TextView scope;
     private final LinearLayout actions;
-    private final Button automatic,shape;
+    private final Button automatic,shape,styleButton,duplicate;
+    private final ArrowStylePanel stylePanel;
+    private boolean styling,compactNow;
     private AlertDialog pop;
     private boolean jump,committed;
     public boolean committed(){return committed;}
+    boolean restyled(){return committed && board.restyled;}
 
     /** The gamepad and the video on one screen, as play divides it. */
     public ArrowLayoutEditor(Activity activity,ArrowPlayLayout.Screen screen,float density,Runnable profiles){
@@ -69,7 +72,14 @@ public final class ArrowLayoutEditor extends ArrowStyle {
                     header.removeView(labels);
                     addView(labels,getChildCount()-1,pickerRow);
                 }
+                stylePanel.compact(compact);
                 title.setVisibility(compact?GONE:VISIBLE);
+                if(compact!=compactNow){
+                    // Without the title, the first label says what is being edited.
+                    compactNow=compact;
+                    if(controls.getChildCount()>0 && controls.getChildAt(0)==scope && board.mode!=ArrowBoard.Mode.PICTURE)
+                        scope.setVisibility(compact?VISIBLE:GONE);
+                }
                 hint.setVisibility(compact?GONE:trying!=null?INVISIBLE:VISIBLE);
                 super.onMeasure(widthSpec,heightSpec);
             }
@@ -82,7 +92,8 @@ public final class ArrowLayoutEditor extends ArrowStyle {
         root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(BG);
         root.setPadding(dp(8),dp(5),dp(8),dp(6));
         header=layout(false);root.addView(header);
-        title=text(rear?"Cover layout":"Gamepad layout",18,TEXT);
+        title=text("",16,TEXT);title.setTag("title");title.setMaxLines(2);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         title.setTypeface(Typeface.DEFAULT_BOLD);header.addView(title,flex());
         tryButton=button(a.getString(R.string.ar_try),this::toggleTry);tryButton.setTag("try");add(header,tryButton);
         cancel=button("Cancel",this::requestExit);add(header,cancel);
@@ -112,6 +123,7 @@ public final class ArrowLayoutEditor extends ArrowStyle {
             modes[i]=button(names[i],()->{
                 boolean window=board.mode==ArrowBoard.Mode.PICTURE || mode==ArrowBoard.Mode.PICTURE;
                 board.setMode(mode);
+                if(mode==ArrowBoard.Mode.PICTURE)styling(false);
                 // The preview shows the whole window only while the picture moves.
                 if(window)canvas.refit();
                 refresh();
@@ -121,7 +133,7 @@ public final class ArrowLayoutEditor extends ArrowStyle {
         add(commands,button("Grid",this::grid));
         undo=button("Undo",()->{board.undo();refresh();});add(commands,undo);
         redo=button("Redo",()->{board.redo();refresh();});add(commands,redo);
-        bar.addView(strip(commands),new LinearLayout.LayoutParams(-2,-2));
+        bar.addView(faded(strip(commands)),new LinearLayout.LayoutParams(-2,-2));
         tools=bar;
         stage.addView(bar,new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL));
         held=text("",14,TEXT);
@@ -139,9 +151,13 @@ public final class ArrowLayoutEditor extends ArrowStyle {
 
         modes[ArrowBoard.Mode.PICTURE.ordinal()].setVisibility(board.screen==null?View.GONE:View.VISIBLE);
         scope=text("",13,TEXT);scope.setPadding(dp(8),dp(10),dp(8),dp(10));scope.setTag("scope");
-        controls=layout(false);labels=strip(controls);root.addView(labels);
+        controls=layout(false);labels=faded(strip(controls));root.addView(labels);
         actions=layout(false);
         assign=button("Assign",()->editButton(false));add(actions,assign);
+        styleButton=button(a.getString(R.string.ar_style),()->{styling(true);refresh();});
+        styleButton.setTag("style");add(actions,styleButton);
+        duplicate=button(a.getString(R.string.ar_duplicate),this::duplicate);
+        duplicate.setTag("duplicate");add(actions,duplicate);
         properties=button("Properties",this::properties);add(actions,properties);
         arrange=button("Arrange",this::arrange);add(actions,arrange);
         if(rear){
@@ -154,7 +170,10 @@ public final class ArrowLayoutEditor extends ArrowStyle {
         add(actions,button("Haptics",this::haptics));
         add(actions,button("Profiles",this::profiles));
         add(actions,button("Reset",this::reset));
-        actionStrip=strip(actions);root.addView(actionStrip);
+        actionStrip=faded(strip(actions));root.addView(actionStrip);
+        stylePanel=new ArrowStylePanel(a,board,canvas::cancelGesture,canvas::invalidate,this::refresh,this::everywhere,()->{styling(false);refresh();});
+        stylePanel.view.setVisibility(View.GONE);
+        root.addView(stylePanel.view);
         dialog.setContentView(root);
         refresh();
     }
@@ -226,7 +245,7 @@ public final class ArrowLayoutEditor extends ArrowStyle {
     private void showTools(boolean show){
         // Keep their space so the controls don't move between editing and trying.
         int hidden=show?View.VISIBLE:View.INVISIBLE;
-        for(View v:new View[]{canvas,tools,labels,actionStrip})v.setVisibility(hidden);
+        for(View v:new View[]{canvas,tools,labels,styling?stylePanel.view:actionStrip})v.setVisibility(hidden);
         // The header keeps its height through the Try button.
         cancel.setVisibility(show?View.VISIBLE:View.GONE);save.setVisibility(show?View.VISIBLE:View.GONE);
         hint.requestLayout();
@@ -269,6 +288,62 @@ public final class ArrowLayoutEditor extends ArrowStyle {
             }
         });
     }
+    /** Shows that there is more to swipe to. */
+    private HorizontalScrollView faded(HorizontalScrollView s){
+        s.setHorizontalFadingEdgeEnabled(true);s.setFadingEdgeLength(dp(20));
+        return s;
+    }
+    private void styling(boolean on){
+        board.end(true);
+        styling=on;
+        stylePanel.view.setVisibility(on?View.VISIBLE:View.GONE);
+        actionStrip.setVisibility(on?View.GONE:View.VISIBLE);
+    }
+    private String layoutName(boolean rear,boolean xbox){
+        return a.getString(rear?R.string.ar_layout_cover:xbox?R.string.ar_handheld:R.string.ar_classic);
+    }
+    private void duplicate(){
+        canvas.cancelGesture();
+        if(!board.canDuplicate())return;
+        String name=board.item(board.first()).label();
+        if(board.duplicate()){
+            refresh();
+            hint.setText(a.getString(R.string.ar_duplicated,name));
+            canvas.announceForAccessibility(hint.getText());
+            return;
+        }
+        pop=new AlertDialog.Builder(a).setTitle(R.string.ar_duplicate_full)
+                .setMessage(a.getString(R.string.ar_duplicate_full_help,layoutName(false,board.xbox),ArrowCoverLayout.MAX_FRONT))
+                .setPositiveButton(android.R.string.ok,null).show();
+    }
+    /** Says exactly what a whole-profile look touches before anything changes. */
+    private void everywhere(){
+        if(board.selection.isEmpty())return;
+        ArrowRestyle look=board.everywhere();
+        if(look.empty()){
+            pop=new AlertDialog.Builder(a).setTitle(R.string.ar_style_all).setMessage(R.string.ar_style_all_mixed)
+                    .setPositiveButton(android.R.string.ok,null).show();
+            return;
+        }
+        String keep=a.getString(R.string.ar_style_unchanged);
+        StringBuilder layouts=new StringBuilder();
+        for(int n=0;n<3;n++){
+            boolean cover=n==2,split=n==1,open=cover?board.rear:!board.rear && board.xbox==split;
+            int extras=0;
+            if(!cover){
+                if(open){for(ArrowBoard.Item i:board.state.items)if(i.custom)extras++;}
+                else extras=ArrowCoverLayout.loadExtras(a,split).length;
+            }
+            layouts.append("\n•  ").append(layoutName(cover,split));
+            if(extras>0)layouts.append(a.getResources().getQuantityString(R.plurals.ar_style_with_custom,extras,extras));
+            if(open)layouts.append("  ·  ").append(a.getString(R.string.ar_style_open));
+        }
+        pop=new AlertDialog.Builder(a).setTitle(a.getString(R.string.ar_style_all_title,board.profiles.activeName()))
+                .setMessage(a.getString(R.string.ar_style_all_help,look.color==null?keep:a.getString(look.color.label),
+                        look.opacity<0?keep:look.opacity+"%",layouts))
+                .setPositiveButton(R.string.ar_style_all_yes,(d,i)->{board.restyle(look);refresh();})
+                .setNegativeButton(android.R.string.cancel,null).show();
+    }
     private void enabled(Button b,boolean value){b.setEnabled(value);b.setAlpha(value?1f:.45f);}
     private void refresh(){
         moveIfWaiting();
@@ -276,6 +351,8 @@ public final class ArrowLayoutEditor extends ArrowStyle {
         enabled(save,board.dirty());
         enabled(undo,!board.undo.isEmpty());enabled(redo,!board.redo.isEmpty());
         int n=board.selection.size();
+        enabled(styleButton,n>0);
+        duplicate.setVisibility(board.canDuplicate()?View.VISIBLE:View.GONE);
         enabled(properties,n==1);enabled(arrange,n>1);enabled(assign,n==1);
         assign.setVisibility(board.rear || (n==1 && board.item(board.first()).custom)?View.VISIBLE:View.GONE);
         if(n==1)assign.setText("Assign  ·  "+board.item(board.first()).label());
@@ -291,35 +368,60 @@ public final class ArrowLayoutEditor extends ArrowStyle {
             case VISIBILITY:tip="Tap to show or hide. Hidden controls have an ×.";break;
             default:tip=(board.rear?"Grip view  ·  ":"")+"Drag to move  ·  Tap Select to edit a group";break;
         }
-        hint.setText(board.profiles.activeName()+"   /   "+tip);
+        if(styling)tip=a.getString(R.string.ar_style_tip);
+        String profile=board.profiles.activeName(),startup=board.profiles.startup();
+        boolean starts=startup.equals(board.profile);
+        String target=profile+"  ·  "+layoutName(board.rear,board.xbox);
+        title.setText(target);
+        star(title,starts);
+        // The profile being edited isn't always the one a stream opens with.
+        hint.setText(starts?tip:a.getString(R.string.ar_starts_with,board.profiles.name(startup))+"   /   "+tip);
         controls.removeAllViews();
         boolean picture=board.mode==ArrowBoard.Mode.PICTURE;
         // The picture has its own actions. The others work on a selected control.
         for(int i=0;i<actions.getChildCount();i++){
             View v=actions.getChildAt(i);
-            if(v==assign)continue;
+            if(v==assign||v==duplicate)continue;
             v.setVisibility((v==automatic||v==shape)==picture?View.VISIBLE:View.GONE);
         }
         if(picture){
-            assign.setVisibility(View.GONE);
+            assign.setVisibility(View.GONE);duplicate.setVisibility(View.GONE);
             enabled(automatic,board.picture()!=null);
             style(shape,!board.freeShape);
-            scope.setText(scope());
+            scope.setText(scope());scope.setVisibility(View.VISIBLE);star(scope,false);
             controls.addView(scope);
             canvas.invalidate();
             return;
         }
+        scope.setText(target);scope.setVisibility(compactNow?View.VISIBLE:View.GONE);star(scope,starts);
+        controls.addView(scope);
+        java.util.Map<String,Integer> seen=new java.util.HashMap<>();
         for(int i=0;i<board.count();i++){
             final int which=i;
             ArrowBoard.Item item=board.item(i);
             String label=(board.rear?"0"+(i+1)+"  ":"")+(item.visible?"":"× ")+item.label();
+            // Copies share a name, so the list numbers them.
+            if(item.custom && !board.rear){
+                Integer before=seen.get(item.label());
+                int copy=before==null?1:before+1;
+                seen.put(item.label(),copy);
+                if(copy>1)label+="  "+copy;
+            }
             Button b=button(label,()->{
                 if(board.mode==ArrowBoard.Mode.MOVE)board.select(which);else board.tap(which);
                 refresh();
             });
             style(b,board.selection.contains(i));add(controls,b);
         }
+        if(styling)stylePanel.refresh();
         canvas.invalidate();
+    }
+    private void star(TextView v,boolean on){
+        android.graphics.drawable.Drawable d=on?androidx.appcompat.content.res.AppCompatResources.getDrawable(a,R.drawable.ar_star):null;
+        if(d!=null){d=d.mutate();d.setTint(ACCENT);d.setBounds(0,0,dp(16),dp(16));}
+        v.setCompoundDrawablePadding(dp(6));
+        v.setCompoundDrawablesRelative(d,null,null,null);
+        v.setContentDescription(on?a.getString(R.string.ar_startup_name,v.getText()):null);
     }
     /** Which layout and screen a picture is saved for, in plain words. */
     private String scope(){

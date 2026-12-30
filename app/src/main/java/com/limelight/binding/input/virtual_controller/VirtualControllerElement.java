@@ -15,7 +15,7 @@ import android.widget.FrameLayout;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-public abstract class VirtualControllerElement extends View {
+public abstract class VirtualControllerElement extends View implements com.limelight.ui.ArrowTouchTarget {
     protected static boolean _PRINT_DEBUG_INFORMATION = false;
 
     public static final int EID_DPAD = 1;
@@ -81,6 +81,39 @@ public abstract class VirtualControllerElement extends View {
     }
 
     public int controlId() { return elementId; }
+    @Override public boolean hit(float x, float y) { return true; }
+
+    // A held control stays visible however transparent it is at rest.
+    private static final int HELD_OPACITY = 55;
+    private int opacity = 100;
+    private boolean lit;
+    protected com.limelight.ui.ArrowTint tint = com.limelight.ui.ArrowTint.ORIGINAL;
+
+    /** Opacity at rest in percent. A press can be shown stronger. */
+    public int opacity() { return opacity; }
+    public void setRestOpacity(int percent) {
+        opacity = Math.min(100, Math.max(0, percent));
+        setAlpha((lit ? Math.max(opacity, HELD_OPACITY) : opacity) / 100f);
+    }
+    protected void light(boolean held) {
+        if (lit == held) return;
+        lit = held;
+        setRestOpacity(opacity);
+    }
+    @Override public void setPressed(boolean pressed) {
+        super.setPressed(pressed);
+        light(pressed);
+    }
+    /** Keeps the strength the gamepad opacity setting gave these colors. */
+    public void setTint(com.limelight.ui.ArrowTint tint) {
+        if (this.tint == tint) return;
+        this.tint = tint;
+        normalColor = (normalColor & 0xFF000000) | tint.line;
+        pressedColor = (pressedColor & 0xFF000000) | tint.pressed;
+        invalidate();
+    }
+    /** Shows the control as held, for a picture of it. Nothing is sent. */
+    public void pose(boolean held) { setPressed(held); }
 
     abstract protected void onElementDraw(Canvas canvas);
 
@@ -125,7 +158,7 @@ public abstract class VirtualControllerElement extends View {
         layoutParams.width = configuration.getInt("WIDTH");
         layoutParams.height = configuration.getInt("HEIGHT");
         enabled = configuration.getBoolean("ENABLED");
-        setAlpha(Math.min(100,Math.max(0,configuration.optInt("OPACITY",100)))/100f);
+        setRestOpacity(configuration.optInt("OPACITY",100));
         setVisibility(enabled ? VISIBLE: GONE);
         requestLayout();
     }

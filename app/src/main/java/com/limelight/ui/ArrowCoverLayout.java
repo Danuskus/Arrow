@@ -13,7 +13,7 @@ final class ArrowCoverLayout {
     static final int MAX_FRONT = 16;
     static final String EXTRAS = "custom_buttons";
     enum Mode { TAP, HOLD, TOGGLE }
-    private static final String PREF = "cover_layout_v1";
+    static final String PREF = "cover_layout_v1";
     final Pad[] pads = new Pad[COUNT];
     ArrowGrid grid = new ArrowGrid();
     boolean haptics = true, snap = true;
@@ -28,6 +28,7 @@ final class ArrowCoverLayout {
         Mode mode(){return behavior!=null?behavior:(shortcut==null?Mode.HOLD:Mode.TAP);}
         boolean canSlide(){return mode()==Mode.HOLD && shortcut==null;}
         int opacity=100;
+        ArrowTint color=ArrowTint.ORIGINAL;
         private float cx, cy, w, h;
 
         Pad(Key key, float cx, float cy, float w, float h) {
@@ -57,6 +58,7 @@ final class ArrowCoverLayout {
             if (round || square) w = h = Math.min(r.width(),r.height()) / Math.min(width,height);
         }
 
+        void placeLike(Pad p){cx=p.cx;cy=p.cy;w=p.w;h=p.h;}
         boolean contains(RectF r, float x, float y) {
             if (!r.contains(x,y)) return false;
             if (!round) return true;
@@ -122,6 +124,7 @@ final class ArrowCoverLayout {
         pad.visible=entry.optBoolean("visible",true);
         pad.locked=entry.optBoolean("locked",false) || pad.round || pad.square;
         pad.opacity=entry.has("opacity")?ArrowProfiles.bounded(entry,"opacity",0,100):100;
+        pad.color=ArrowTint.from(entry.optString("color",""));
         if(entry.has("chord"))pad.shortcut=new ArrowShortcut(entry.getString("label"),entry.getString("chord"));
         if(entry.has("mode"))pad.behavior=Mode.valueOf(entry.getString("mode"));
         pad.caption=entry.optString("caption","").trim();
@@ -134,6 +137,7 @@ final class ArrowCoverLayout {
                 .put("square",pad.square).put("mode",pad.mode().name()).put("symbol",pad.symbol)
                 .put("caption",pad.caption).put("locked",pad.locked).put("visible",pad.visible)
                 .put("opacity",pad.opacity).put("x",pad.cx).put("y",pad.cy).put("w",pad.w).put("h",pad.h);
+        if(pad.color!=ArrowTint.ORIGINAL)entry.put("color",pad.color.wire);
         if(pad.shortcut!=null)entry.put("label",pad.shortcut.label).put("chord",pad.shortcut.chord);
         return entry;
     }

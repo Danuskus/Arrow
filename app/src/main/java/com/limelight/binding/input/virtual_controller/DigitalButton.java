@@ -164,10 +164,12 @@ public class DigitalButton extends VirtualControllerElement {
         if (virtualController.isArrowPreset()) {
             paint.setStyle(Paint.Style.FILL);
             int alpha = Color.alpha(normalColor);
-            paint.setColor(isPressed() ? 0xAAF29ABB : Color.argb(alpha, 130, 130, 130));
+            boolean tinted = tint != com.limelight.ui.ArrowTint.ORIGINAL;
+            if (tinted) paint.setColor(isPressed() ? 0xE6000000 | tint.pressed : (alpha << 24) | tint.rest);
+            else paint.setColor(isPressed() ? 0xAAF29ABB : Color.argb(alpha, 130, 130, 130));
             float radius = Math.min(rect.width(),rect.height()) / 2f;
             canvas.drawRoundRect(rect,radius,radius,paint);
-            paint.setColor(0xFFE0E0E0);
+            paint.setColor(tinted && isPressed() ? 0xFF251421 : 0xFFE0E0E0);
             paint.setTextSize(Math.min(getHeight() * .48f, getWidth() * 1.2f / Math.max(2,text.length())));
             canvas.drawText(text, rect.centerX(), rect.centerY() - (paint.ascent()+paint.descent())/2, paint);
             return;
@@ -196,6 +198,7 @@ public class DigitalButton extends VirtualControllerElement {
             int margin = Math.min(5, getCorrectWidth() / 4);
             d.setBounds(margin, margin, getWidth() - margin, getHeight() - margin);
             d.setAlpha(Color.alpha(normalColor));
+            d.setColorFilter(tint.filter(isPressed()));
             d.draw(canvas);
         }else{
             paint.setStyle(Paint.Style.STROKE);

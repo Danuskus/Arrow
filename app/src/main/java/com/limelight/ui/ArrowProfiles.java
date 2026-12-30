@@ -161,6 +161,8 @@ public final class ArrowProfiles {
             }
             String custom=front(id,xbox).getString(ArrowCoverLayout.EXTRAS,"[]");
             out.put(ArrowCoverLayout.EXTRAS,ArrowCoverLayout.normalized(new JSONArray(custom)));
+            ArrowStyles styles=ArrowStyles.load(front(id,xbox));
+            if(!styles.empty())out.put(ArrowStyles.KEY,styles.json());
             // Damaged places are left out, so the copy is automatic there. Older versions skip this field.
             JSONObject pictures=new JSONObject();
             for(java.util.Map.Entry<String,ArrowPicture> e:ArrowPicture.loadAll(front(id,xbox)).entrySet())
@@ -203,6 +205,7 @@ public final class ArrowProfiles {
             }
             if(source.has(ArrowCoverLayout.EXTRAS))dst.putString(ArrowCoverLayout.EXTRAS,
                     ArrowCoverLayout.normalized(source.getJSONArray(ArrowCoverLayout.EXTRAS)).toString());
+            if(source.has(ArrowStyles.KEY))ArrowStyles.from(source.getJSONObject(ArrowStyles.KEY),true).save(dst,new ArrowStyles());
             if(source.has("pictures")){
                 JSONObject pictures=source.getJSONObject("pictures");
                 for(String screen:ArrowPicture.SCREENS)if(pictures.has(screen))

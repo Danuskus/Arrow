@@ -1008,6 +1008,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 }
                 @Override public void onStatusChanged() { refreshArrowControlStates(); }
                 @Override public ArrowKeySender keys() {return arrowKeySender;}
+                @Override public void onRestyled() {refreshArrowPad();}
                 @Override public void onShortcut(com.limelight.ui.ArrowShortcut shortcut) {
                     if (connected && arrowKeySender != null) arrowKeySender.tap(shortcut.keys());
                 }

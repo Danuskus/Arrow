@@ -33,15 +33,19 @@ final class ArrowTouchHost extends FrameLayout {
     }
     private boolean onControl(float x,float y){
         if(!contains(panel,x,y))return false;
-        if(panel.isClickable())return true;
         for(int i=panel.getChildCount()-1;i>=0;i--){
             View v=panel.getChildAt(i);
-            if(v.getVisibility()==VISIBLE && contains(v,x-panel.getX(),y-panel.getY()))return true;
+            float px=x-panel.getX(),py=y-panel.getY();
+            if(v.getVisibility()!=VISIBLE || !contains(v,px,py))continue;
+            // Android would hand a finger in a round button's empty corner to a control that is already held,
+            // and keep that one pressed until this finger lifts too.
+            if(!(v instanceof ArrowTouchTarget) || ((ArrowTouchTarget)v).hit(px-v.getX(),py-v.getY()))return true;
         }
         return false;
     }
     private boolean onVideo(float x,float y){
-        if(!contains(video,x,y))return false;
+        // A panel that covers the screen keeps missed buttons to itself.
+        if(!contains(video,x,y) || panel.isClickable() && contains(panel,x,y))return false;
         return !guarded || !contains(panel,x,y) || picture.contains((int)Math.floor(x),(int)Math.floor(y));
     }
     @Override public boolean dispatchTouchEvent(MotionEvent e){

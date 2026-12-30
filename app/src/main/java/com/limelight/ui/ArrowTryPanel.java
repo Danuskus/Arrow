@@ -32,13 +32,15 @@ final class ArrowTryPanel extends FrameLayout {
             panel=cover=made[0];
         }else{
             cover=null;
-            panel=front=new FrameLayout(context);
+            front=new FrameLayout(context);
             // As in play: black only while the video has its own space above the pad.
             if(board.screen==null || board.screen.split && board.picture()==null)front.setBackgroundColor(0xff000000);
             front.setMotionEventSplittingEnabled(true);
             front.layout(0,0,width,height);
             pad=new VirtualController(null,front,context);
             pad.preview(board.tryDraft(),()->held.accept(pad().held()));
+            // The same finger rules as play. There is no video to touch.
+            panel=new ArrowTouchHost(context,front,new View(context));
         }
         if(board.screen!=null)addView(world(panel,width,height),at(0,0,board.pixels(board.view().width()),board.pixels(board.view().height())));
         else addView(panel,new LayoutParams(width,height,android.view.Gravity.TOP|android.view.Gravity.LEFT));
