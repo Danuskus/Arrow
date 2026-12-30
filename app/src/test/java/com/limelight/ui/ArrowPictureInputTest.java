@@ -485,4 +485,23 @@ public class ArrowPictureInputTest {
         measure(2184,1968);idle();measure(2184,1968);
         return picture();
     }
+    @Test public void cancelledMouseDragReleasesEvenWhenAndroidKeepsButtonBits(){
+        place=new ArrowPicture(.5,.5,.5,1);
+        show(2184,1968,false);pad.hide();
+        Rect p=picture();
+        int mouse=MotionEvent.TOOL_TYPE_MOUSE,left=MotionEvent.BUTTON_PRIMARY;
+        float[] in=f(0,p.centerX(),p.centerY()),out=f(0,p.left-20,p.centerY());
+        send(MotionEvent.ACTION_DOWN,0,mouse,left,in);
+        send(MotionEvent.ACTION_CANCEL,0,mouse,left,out);
+        assertAt(.5f,.5f); // No cursor jump to the cancellation coordinates.
+        assertEquals(sent.toString(),1,java.util.Collections.frequency(sent,"up1"));
+        send(MotionEvent.ACTION_DOWN,0,mouse,left,in);
+        send(MotionEvent.ACTION_UP,0,mouse,0,in);
+        assertEquals(2,java.util.Collections.frequency(sent,"down1"));
+        assertEquals(2,java.util.Collections.frequency(sent,"up1"));
+        sent.clear();
+        send(MotionEvent.ACTION_DOWN,0,mouse,left,out);
+        send(MotionEvent.ACTION_CANCEL,0,mouse,left,in);
+        assertFalse(sent.contains("down1") || sent.contains("up1"));
+    }
 }

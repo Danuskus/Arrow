@@ -25,9 +25,19 @@ The same edit was made by touch in the Picture tool, tried, saved and drawn by p
 
 ![Folded with a top camera, and a narrow phone](docs/images/a3-folded-narrow.png)
 
-### Checks
+### Independent Build 26 review
 
-The Android 15 test runtime is still unavailable here because Maven Central refuses the download. **These ran in a copy with Android 15 tests set to Android 13. The committed configurations still need a run.**
+Reviewed [62d1ec2](https://github.com/Danuskus/Arrow/commit/62d1ec291946151e92fbabcc0aaadb920d0c9ced). On the original branch a cancelled mouse drag with the primary button bit still set sent a press without a release. The regression test failed with one missing release. Arrow now ends the drag at the last real position, releasing only buttons forwarded to the host. The test also covers the next click and a cancelled press that began outside the video.
+
+- Repaired source, original Robolectric SDK configurations including Android 15. Debug 297/297 and release 287/287, no skips. Suites overlap. The new mouse test and controller lighting test passed in both.
+- Lint reported 0 errors and 403 warnings. The keyboard bridge, tester and release package separation, signature and 16 KB alignment checks passed. The ARM64 tester retains the Build 25 certificate and application ID.
+- The standalone HTML passed Chromium tests including one-tap copy and recopy. The signed APK contains the matching checklist. Fold7 and Apollo results remain pending, including keyboard movement, margin taps and overlapping controls.
+
+Tester SHA-256 `3efe1356e1d5c39c5f4f7bb5b0f1efd85035ed9b9e9caf8bd2d7dbc359294639`.
+
+### Original implementation checks
+
+The Android 15 test runtime is still unavailable here because Maven Central refuses the download. **These ran in a copy with Android 15 tests set to Android 13. The independent run above covers the committed configurations.**
 
 | Check | Result |
 | --- | --- |

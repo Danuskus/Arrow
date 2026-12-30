@@ -89,7 +89,7 @@ Find the first mismatch before choosing a fix. If the dimensions agree, check te
 
 ### 2. Editor and local picture placement
 
-[A3, Build 26](docs/A3.md) is implemented and waits for independent review and device checks. See [results and risks](VALIDATION.md) and [how placement works](docs/picture-placement.md). All ten editor and stream checks from [A2](docs/A2.md) passed. The copy check carries over.
+[A3, Build 26](docs/A3.md) passed independent review after a mouse cancellation repair. Device testing is pending. See [results and risks](VALIDATION.md) and [how placement works](docs/picture-placement.md). All ten editor and stream checks from [A2](docs/A2.md) passed. The copy check carries over.
 
 First reproduce the preview height discrepancy with the gamepad hidden. Compare the editor and live session with system bars visible and hidden. Use the same usable bounds for preview, rendering and input mapping.
 

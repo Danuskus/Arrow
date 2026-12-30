@@ -2853,8 +2853,11 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                     changedButtons = buttonState ^ lastButtonState;
                 }
 
-                // Ignore mouse input if we're not capturing from our input source
-                if (!inputCaptureProvider.isCapturingActive()) {
+                // Android can cancel a drag with the old button bits and stale coordinates.
+                // Even if capture just ended, release only the buttons we forwarded to the PC.
+                boolean cancelMouse = event.getActionMasked() == MotionEvent.ACTION_CANCEL
+                        && event.getToolType(0) == MotionEvent.TOOL_TYPE_MOUSE;
+                if (!cancelMouse && !inputCaptureProvider.isCapturingActive()) {
                     // We return true here because otherwise the events may end up causing
                     // Android to synthesize d-pad events.
                     return true;
@@ -2880,11 +2883,13 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 ignoredButtons &= buttonState;
                 buttonState &= ~ignoredButtons;
                 changedButtons = buttonState ^ lastButtonState;
-
-                // Always update the position before sending any button events. If we're
-                // dealing with a stylus without hover support, our position might be
-                // significantly different than before.
-                if (inputCaptureProvider.eventHasRelativeMouseAxes(event)) {
+                if (cancelMouse) {
+                    ignoredButtons = 0;
+                    buttonState = 0;
+                    changedButtons = lastButtonState;
+                }
+                // Update the position before normal button events, especially for a pen without hover.
+                else if (inputCaptureProvider.eventHasRelativeMouseAxes(event)) {
                     // Send the deltas straight from the motion event
                     short deltaX = (short)inputCaptureProvider.getRelativeAxisX(event);
                     short deltaY = (short)inputCaptureProvider.getRelativeAxisY(event);
