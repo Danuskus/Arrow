@@ -3,7 +3,6 @@ package com.limelight;
 import android.content.ContentProvider;
 import android.content.ContentResolver;
 import android.content.ContentValues;
-import android.content.UriMatcher;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.ParcelFileDescriptor;
@@ -11,6 +10,7 @@ import android.os.ParcelFileDescriptor;
 import com.limelight.grid.assets.DiskAssetLoader;
 
 import java.io.File;
+import java.io.IOException;
 import java.io.FileNotFoundException;
 import java.util.List;
 
@@ -23,23 +23,11 @@ public class PosterContentProvider extends ContentProvider {
     public static final int COMPUTER_UUID_PATH_INDEX = 1;
     private DiskAssetLoader mDiskAssetLoader;
 
-    private static final UriMatcher sUriMatcher;
     private static final String BOXART_PATH = "boxart";
-    private static final int BOXART_URI_ID = 1;
-
-    static {
-        sUriMatcher = new UriMatcher(UriMatcher.NO_MATCH);
-        sUriMatcher.addURI(AUTHORITY, BOXART_PATH, BOXART_URI_ID);
-    }
 
     @Override
     public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
-        int match = sUriMatcher.match(uri);
-        if (match == BOXART_URI_ID) {
-            return openBoxArtFile(uri, mode);
-        }
         return openBoxArtFile(uri, mode);
-
     }
 
     public ParcelFileDescriptor openBoxArtFile(Uri uri, String mode) throws FileNotFoundException {
@@ -48,14 +36,25 @@ public class PosterContentProvider extends ContentProvider {
         }
 
         List<String> segments = uri.getPathSegments();
-        if (segments.size() != 3) {
+        if (segments.size() != 3 || !BOXART_PATH.equals(segments.get(0))) {
             throw new FileNotFoundException();
         }
-        String appId = segments.get(APP_ID_PATH_INDEX);
         String uuid = segments.get(COMPUTER_UUID_PATH_INDEX);
-        File file = mDiskAssetLoader.getFile(uuid, Integer.parseInt(appId));
-        if (file.exists()) {
-            return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY);
+        if (uuid.isEmpty() || uuid.contains("/") || ".".equals(uuid) || "..".equals(uuid)) {
+            throw new FileNotFoundException();
+        }
+        // Adapted from Moonlight Android ac38957. Only serve a regular poster in
+        // the requested computer's directory immediately below the artwork root.
+        try {
+            int id = Integer.parseInt(segments.get(APP_ID_PATH_INDEX));
+            File root = new File(getContext().getCacheDir(), BOXART_PATH).getCanonicalFile();
+            File expected = new File(new File(root, uuid), id + ".png");
+            File actual = mDiskAssetLoader.getFile(uuid, id).getCanonicalFile();
+            if (expected.equals(actual) && actual.isFile()) {
+                return ParcelFileDescriptor.open(actual, ParcelFileDescriptor.MODE_READ_ONLY);
+            }
+        } catch (IOException | NumberFormatException ignored) {
+            // Expose no private path information to callers.
         }
         throw new FileNotFoundException();
     }
