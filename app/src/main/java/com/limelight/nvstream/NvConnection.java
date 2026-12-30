@@ -73,6 +73,24 @@ public class NvConnection {
         this.isMonkey = ActivityManager.isUserAMonkey();
     }
     
+    public StreamConfiguration getStreamConfiguration() {
+        return context.streamConfig;
+    }
+
+    /** Zero until the connection has chosen a size. */
+    public int getNegotiatedWidth() {
+        return context.negotiatedWidth;
+    }
+
+    public int getNegotiatedHeight() {
+        return context.negotiatedHeight;
+    }
+
+    /** Null until the PC accepts a launch or resume request. */
+    public Boolean getResumed() {
+        return context.resumed;
+    }
+
     private static SecretKey generateRiAesKey() {
         try {
             KeyGenerator keyGen = KeyGenerator.getInstance("AES");
@@ -345,6 +363,7 @@ public class NvConnection {
                 }
             }
             
+            context.resumed = true;
             LimeLog.info("Resumed existing game session");
             return true;
         }
@@ -383,6 +402,7 @@ public class NvConnection {
             return false;
         }
         
+        context.resumed = false;
         LimeLog.info("Launched new game session");
         
         return true;

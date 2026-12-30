@@ -1,5 +1,62 @@
 # Arrow verification
 
+## 1.1.0-a1 desktop clarity tester
+
+Build 24. No Fold7 or live Apollo session has been tested yet. The blur's cause is a hypothesis until the test form comes back.
+
+### Four sizes to keep apart
+
+| Size | Who decides it | Where to see it |
+| --- | --- | --- |
+| PC render size | Physical monitor: Windows. Virtual display: Arrow's request times a scale, set when the session launches | Windows display settings. The host does not report it to Arrow. |
+| Requested stream | The active stream profile or Settings, swapped for portrait when Auto Orientation applies | Readout, Requested and Sent to PC |
+| Decoded video | The decoder's own output format after crop and rotation | Readout, Decoded |
+| Picture on the phone | Arrow's layout and zoom | Readout, Drawn and Scale |
+
+### Host behavior, read from Apollo's master source on 29 December 2026
+
+- Capture is resized to the stream with bilinear filtering and black bars. Unless Apollo is configured to change the monitor's mode, a physical monitor keeps its own size.
+- In `process.cpp`, an app scale other than 100% replaces the scale Arrow sends. The two are not multiplied. An app scale of 100% leaves Arrow's in effect. The result changes the render size only. The encoded stream keeps Arrow's requested size.
+- The virtual display size and scale are applied when a session launches. Resume does not apply them again. Quit the session before comparing resolutions.
+- A display mode set for a paired client in Apollo replaces Arrow's mode for the virtual display. A host bitrate limit can also lower Arrow's bitrate. Arrow is told about neither.
+
+### Confirmed and repaired
+
+Each regression test failed with its repair removed.
+
+- Picture size was truncated. A 2184 x 1968 stream was drawn at 2184 x 1967, so Android resampled all of it.
+- Portrait streams gave the decoder a width and height swapped twice. Moonlight is correct. Artemis still has this.
+- With Auto Orientation and the on-screen gamepad on an upright, nearly square screen, Arrow asked for portrait video and then locked itself to landscape.
+
+### Known limits, unchanged
+
+- A stream profile stores a copy of every setting. Later changes in Settings do not reach an active profile. The readout names the profile.
+- Entering a custom resolution adds it to the list. It still has to be selected under Resolution.
+- A metered network uses a quarter of the bitrate unless a metered value is set.
+- Video uses 4:2:0 color, which softens colored text edges at any size.
+
+### Checks
+
+Maven Central was refusing the Android 15 test runtime, so these used temporary copies with Android 15 tests set to Android 13. The committed tests still target Android 15 and must be run there. `ControllerLightTest.burstKeepsOnlyLatestColorAndCloseCancelsPendingWork` failed on both 1.0.0 and A1 in this setup.
+
+| Suite on Android 13 | 1.0.0 | A1 |
+| --- | --- | --- |
+| Debug | 227 of 228 passed | 238 of 239 passed |
+| Release | 225 of 226 passed | 231 of 232 passed |
+
+Lint reported 393 warnings and no errors, the same count recorded for 1.0.0. The keyboard bridge check passed.
+
+### Upstream changes for separate review
+
+None of these are merged, and none is a demonstrated fix for the blur.
+
+- Moonlight `68adf9e` stops rewriting H.264 levels and constraints on Android 8 and later.
+- Moonlight `3323ab8` guards HDR metadata shared between threads.
+- Moonlight `6d4c64a` turns off surface throttling for lower latency on a newer Android API. Arrow would need a newer compile SDK.
+- Moonlight `ce4ab37` and `ade79b8` modernize display lookup and picture-in-picture callbacks. Both overlap Arrow's changes in `Game`.
+- Moonlight's December network hardening, including `65abc3b` and `fe34100`, deserves its own security review.
+- Artemis has no clarity fix after Arrow's base. Its new full-screen option and 3D renderer are not needed here.
+
 ## 1.0.0
 
 The ARM64 release uses version code 23 and the signing identity from the test builds. The app source, native library inputs and dependencies are unchanged from 1.0.0-rc1 (code 22). The version fields and the debug-only test form were updated. The release build has no in-app test form.

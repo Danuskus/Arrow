@@ -72,7 +72,6 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     private byte optimalSlicesPerFrame;
     private boolean refFrameInvalidationActive;
     private int initialWidth, initialHeight;
-    private boolean invertResolution;
     private int videoFormat;
     private Surface renderTarget;
     private volatile boolean stopping;
@@ -103,6 +102,8 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     private MediaFormat inputFormat;
     private MediaFormat outputFormat;
     private MediaFormat configuredFormat;
+    // Unlike outputFormat, this is cleared when the codec is configured again.
+    private volatile MediaFormat decodedFormat;
 
     private boolean needsBaselineSpsHack;
     private SeqParameterSet savedSps;
@@ -304,7 +305,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
 
     public MediaCodecDecoderRenderer(Activity activity, PreferenceConfiguration prefs,
                                      CrashListener crashListener, int consecutiveCrashCount,
-                                     boolean meteredData, boolean requestedHdr, boolean invertResolution,
+                                     boolean meteredData, boolean requestedHdr,
                                      String glRenderer, PerfOverlayListener perfListener) {
         //dumpDecoders();
 
@@ -315,7 +316,6 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         this.consecutiveCrashCount = consecutiveCrashCount;
         this.glRenderer = glRenderer;
         this.perfListener = perfListener;
-        this.invertResolution = invertResolution;
 
         this.activeWindowVideoStats = new VideoStats();
         this.lastWindowVideoStats = new VideoStats();
@@ -472,6 +472,20 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         return this.videoFormat;
     }
 
+    /** The size given to the decoder before any video arrived. */
+    public int getSetupWidth() {
+        return initialWidth;
+    }
+
+    public int getSetupHeight() {
+        return initialHeight;
+    }
+
+    /** The format reported by the decoder itself, or null before its first frame. */
+    public MediaFormat getDecodedFormat() {
+        return decodedFormat;
+    }
+
     private MediaFormat createBaseMediaFormat(String mimeType) {
         MediaFormat videoFormat = MediaFormat.createVideoFormat(mimeType, initialWidth, initialHeight);
 
@@ -548,6 +562,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
         videoDecoder.configure(format, renderTarget, null, 0);
 
         configuredFormat = format;
+        decodedFormat = null;
 
         // After reconfiguration, we must resubmit CSD buffers
         submittedCsd = false;
@@ -713,8 +728,9 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
 
     @Override
     public int setup(int format, int width, int height, int redrawRate) {
-        this.initialWidth = invertResolution ? height : width;
-        this.initialHeight = invertResolution ? width : height;
+        // Game already swaps the requested size for portrait, so these match the video as sent.
+        this.initialWidth = width;
+        this.initialHeight = height;
         this.videoFormat = format;
         this.refreshRate = redrawRate;
 
@@ -1145,6 +1161,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                                 case MediaCodec.INFO_OUTPUT_FORMAT_CHANGED:
                                     LimeLog.info("Output format changed");
                                     outputFormat = videoDecoder.getOutputFormat();
+                                    decodedFormat = outputFormat;
                                     LimeLog.info("New output format: " + outputFormat);
                                     break;
                                 default:
@@ -1551,17 +1568,20 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                 // for known resolution combinations. Reference frame invalidation may need
                 // these, so leave them be for those decoders.
                 if (!refFrameInvalidationActive) {
-                    if (initialWidth <= 720 && initialHeight <= 480 && refreshRate <= 60) {
+                    // Level limits count pixels, so portrait video uses the same thresholds.
+                    int longSide = Math.max(initialWidth, initialHeight);
+                    int shortSide = Math.min(initialWidth, initialHeight);
+                    if (longSide <= 720 && shortSide <= 480 && refreshRate <= 60) {
                         // Max 5 buffered frames at 720x480x60
                         LimeLog.info("Patching level_idc to 31");
                         sps.levelIdc = 31;
                     }
-                    else if (initialWidth <= 1280 && initialHeight <= 720 && refreshRate <= 60) {
+                    else if (longSide <= 1280 && shortSide <= 720 && refreshRate <= 60) {
                         // Max 5 buffered frames at 1280x720x60
                         LimeLog.info("Patching level_idc to 32");
                         sps.levelIdc = 32;
                     }
-                    else if (initialWidth <= 1920 && initialHeight <= 1080 && refreshRate <= 60) {
+                    else if (longSide <= 1920 && shortSide <= 1080 && refreshRate <= 60) {
                         // Max 4 buffered frames at 1920x1080x64
                         LimeLog.info("Patching level_idc to 42");
                         sps.levelIdc = 42;

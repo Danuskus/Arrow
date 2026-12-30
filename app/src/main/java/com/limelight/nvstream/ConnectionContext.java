@@ -26,6 +26,8 @@ public class ConnectionContext {
     
     public int negotiatedWidth, negotiatedHeight;
     public boolean negotiatedHdr;
+    // Null until the PC accepts a launch or resume request
+    public volatile Boolean resumed;
 
     public int negotiatedRemoteStreaming;
     public int negotiatedPacketSize;

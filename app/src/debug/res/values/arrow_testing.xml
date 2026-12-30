@@ -2,4 +2,7 @@
     <string name="arrow_checklist">Release checklist</string>
     <string name="arrow_checklist_hint">Step-by-step testing form for this build. Copy your feedback when ready.</string>
     <string name="ar_diagnostics_hint">Release checklist, stats and logs</string>
+    <string name="ar_readout">Resolution readout</string>
+    <string name="ar_readout_copy">Copy resolution readout</string>
+    <string name="ar_readout_copied">Readout copied</string>
 </resources>

@@ -98,6 +98,7 @@ import android.view.View;
 import android.view.View.OnGenericMotionListener;
 import android.view.View.OnSystemUiVisibilityChangeListener;
 import android.view.View.OnTouchListener;
+import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.view.ViewParent;
 import android.view.Window;
@@ -286,6 +287,10 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     public GameMenuCallbacks gameMenuCallbacks;
     private GameMenu streamMenu;
     private int currentMouseMode;
+    private StreamReadout streamReadout;
+    void addReadoutRows(List<com.limelight.ui.ArrowStreamMenu.Row> rows) {
+        if (streamReadout != null) streamReadout.addRows(rows, this::refreshArrowControlStates);
+    }
 
     public boolean isInputOnly = true;
     public boolean allowChangeMouseMode = true;
@@ -432,8 +437,6 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
         onExternelDisplay = currentDisplay.getDisplayId() != Display.DEFAULT_DISPLAY;
 
-        boolean shouldInvertDecoderResolution = false;
-
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && onExternelDisplay) {
             Display.Mode currentMode = currentDisplay.getMode();
             displayWidth = currentMode.getPhysicalWidth();
@@ -454,11 +457,19 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 currentOrientation = Configuration.ORIENTATION_LANDSCAPE;
             }
 
-            boolean portraitMode = currentOrientation == Configuration.ORIENTATION_PORTRAIT;
-            shouldInvertDecoderResolution = portraitMode && prefConfig.autoInvertVideoResolution;
+            // The on-screen gamepad turns a nearly square screen to landscape below. Ask the PC
+            // for the same shape, or a small portrait picture ends up inside a landscape window.
+            if (prefConfig.onscreenController &&
+                    PreferenceConfiguration.isSquarishScreen(getActiveDisplay(Game.this, prefConfig)) &&
+                    !PreferenceConfiguration.isNativeResolution(prefConfig.width, prefConfig.height)) {
+                currentOrientation = Configuration.ORIENTATION_LANDSCAPE;
+            }
 
-            displayWidth = shouldInvertDecoderResolution ? prefConfig.height : prefConfig.width;
-            displayHeight = shouldInvertDecoderResolution ? prefConfig.width : prefConfig.height;
+            boolean portraitMode = currentOrientation == Configuration.ORIENTATION_PORTRAIT;
+            boolean invertResolution = portraitMode && prefConfig.autoInvertVideoResolution;
+
+            displayWidth = invertResolution ? prefConfig.height : prefConfig.width;
+            displayHeight = invertResolution ? prefConfig.width : prefConfig.height;
 
             // Enter landscape unless we're on a square screen
             setPreferredOrientationForActivity();
@@ -682,7 +693,6 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                 tombstonePrefs.getInt("CrashCount", 0),
                 connMgr.isActiveNetworkMetered(),
                 willStreamHdr,
-                shouldInvertDecoderResolution,
                 glPrefs.glRenderer,
                 this);
 
@@ -855,6 +865,10 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         floatingMenuButton = findViewById(R.id.floatingMenuButton);
         updateFloatingButtonVisibility(prefConfig.enableFloatingButton);
         initFloatingButton();
+
+        streamReadout = new StreamReadout(this, prefConfig, conn, decoderRenderer, streamView,
+                (ViewGroup) rootView, () -> arrowPlayLayout != null && arrowPlayLayout.active());
+        streamReadout.start();
 
         overlayToggleButton = findViewById(R.id.overlayToggleZoomButton);
         setupOverlayToggleButton();
@@ -1811,6 +1825,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
     @Override
     protected void onStop() {
+        if (streamReadout != null) streamReadout.stop();
         hideGameMenu();
         releaseArrowInputs();
         if(Build.VERSION.SDK_INT>=29 && arrowCoverController!=null) arrowCoverController.close();

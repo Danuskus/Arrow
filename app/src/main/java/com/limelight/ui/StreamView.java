@@ -76,23 +76,25 @@ public class StreamView extends SurfaceView {
         int widthSize = MeasureSpec.getSize(widthMeasureSpec);
         int heightSize = MeasureSpec.getSize(heightMeasureSpec);
 
+        // Round to the nearest pixel. Truncating turns 1967.9999 into 1967, which costs a native
+        // resolution stream one row and makes Android resample the whole picture.
         int measuredHeight, measuredWidth;
         if (fillDisplay && viewportAspectRatio == 0) {
             if (widthSize < heightSize * aspectRatio) {
                 measuredHeight = heightSize;
-                measuredWidth = (int)(heightSize * aspectRatio);
+                measuredWidth = (int)Math.round(heightSize * aspectRatio);
             } else {
                 measuredWidth = widthSize;
-                measuredHeight = (int)(widthSize / aspectRatio);
+                measuredHeight = (int)Math.round(widthSize / aspectRatio);
             }
         }
         else {
             if (widthSize > heightSize * aspectRatio) {
                 measuredHeight = heightSize;
-                measuredWidth = (int)(measuredHeight * aspectRatio);
+                measuredWidth = (int)Math.round(measuredHeight * aspectRatio);
             } else {
                 measuredWidth = widthSize;
-                measuredHeight = (int)(measuredWidth / aspectRatio);
+                measuredHeight = (int)Math.round(measuredWidth / aspectRatio);
             }
         }
 

@@ -186,6 +186,7 @@ public final class GameMenu implements Game.GameMenuCallbacks, ArrowStreamMenu.H
                 list.add(toggle("zoom"));
                 if(!external())list.add(action("rotate"));
                 list.add(toggle("performance"));
+                game.addReadoutRows(list);
                 list.add(action("monitors").detail(external()?"":screen.getString(R.string.ar_cycle_preview,monitors.next())).child());
                 break;
             case "session":
