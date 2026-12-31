@@ -1,4 +1,19 @@
 <resources>
+    <string name="ar_pcs">Your PCs</string>
+    <string name="ar_pc_running">Online · App running</string>
+    <string name="ar_pc_unpaired">Online · Not paired</string>
+    <string name="ar_pc_checking">Checking…</string>
+    <string name="ar_pc_open">Open</string>
+    <string name="ar_pc_pair">Pair</string>
+    <string name="ar_pc_options">Options</string>
+    <string name="ar_pc_more">More options for %1$s</string>
+    <string name="ar_pc_described">%1$s, %2$s. %3$s</string>
+    <string name="ar_local_on">Local network only · On</string>
+    <string name="ar_local_off">Local network only · Off</string>
+    <string name="ar_in_use">In use · %1$s</string>
+    <string name="ar_use_stream_profile">Use %1$s for streams</string>
+    <string name="ar_edit_profile">Edit profile</string>
+    <string name="ar_delete_named">Delete %1$s</string>
     <string name="ar_open_settings">Arrow settings</string>
     <string name="section_quality">Quality</string>
     <string name="section_size_and_position">Size and position</string>

@@ -14,7 +14,7 @@
         android:id="@+id/arrowPageBack"
         android:layout_width="48dp"
         android:layout_height="48dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
+        android:background="@drawable/ar_icon_action"
         android:contentDescription="@string/ar_back"
         android:src="@drawable/ar_back"
         app:tint="@color/ar_text" />

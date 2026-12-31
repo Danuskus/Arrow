@@ -30,6 +30,8 @@ import com.limelight.utils.Dialog;
 import com.limelight.utils.HelpLauncher;
 import com.limelight.utils.ServerHelper;
 import com.limelight.utils.ShortcutHelper;
+import com.limelight.ui.ArrowPcState;
+import com.limelight.utils.LocalNetwork;
 import com.limelight.utils.UiHelper;
 
 import android.app.ActivityManager;
@@ -51,6 +53,7 @@ import android.text.InputType;
 import android.view.ContextMenu;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ContextMenu.ContextMenuInfo;
 import android.view.View.OnClickListener;
@@ -60,6 +63,7 @@ import android.widget.AdapterView.OnItemClickListener;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 import android.widget.AdapterView.AdapterContextMenuInfo;
 
@@ -138,7 +142,50 @@ public class PcView extends AppCompatActivity implements AdapterFragmentCallback
     private final static int OPEN_MANAGEMENT_PAGE_ID = 20;
     private final static int PAIR_ID_OTP = 21;
 
+    /** The card at the top and the one in focus, so that folding or rotating keeps the place. */
+    private String topPc, focusedPc;
+
+    private void rememberPlace() {
+        AbsListView list = findViewById(R.id.fragmentView);
+        if (list == null || list.getChildCount() == 0) return;
+        topPc = uuidAt(list.getFirstVisiblePosition());
+        focusedPc = list.isFocused() ? uuidAt(list.getSelectedItemPosition()) : null;
+    }
+
+    private String uuidAt(int position) {
+        return position < 0 || position >= pcGridAdapter.getCount() ? null :
+                ((ComputerObject) pcGridAdapter.getItem(position)).details.uuid;
+    }
+
+    private int positionOf(String uuid) {
+        for (int i = 0; uuid != null && i < pcGridAdapter.getCount(); i++) {
+            if (uuid.equals(uuidAt(i))) return i;
+        }
+        return -1;
+    }
+
+    private void restorePlace(AbsListView list) {
+        int focused = positionOf(focusedPc), top = positionOf(topPc);
+        if (focused >= 0) {
+            list.requestFocus();
+            list.setSelection(focused);
+        } else if (top > 0) {
+            // Not setSelectionFromTop. A grid without a selection, as after a touch, fails in its next layout.
+            list.setSelection(top);
+        }
+        topPc = focusedPc = null;
+    }
+
+    private void refreshLocalOnly() {
+        TextView chip = findViewById(R.id.localOnly);
+        if (chip == null) return;
+        boolean on = LocalNetwork.enabled();
+        chip.setText(on ? R.string.ar_local_on : R.string.ar_local_off);
+        chip.setSelected(on);
+    }
+
     private void initializeViews() {
+        rememberPlace();
         setContentView(R.layout.activity_pc_view);
 
         UiHelper.notifyNewRootView(this);
@@ -162,6 +209,9 @@ public class PcView extends AppCompatActivity implements AdapterFragmentCallback
 
         UiHelper.applyProfileButtonInsets(profilesButton);
         ArrowButtonHint.bind(this, settingsButton, addComputerButton, helpButton, profilesButton);
+        refreshLocalOnly();
+        findViewById(R.id.localOnly).setOnClickListener(v -> startActivity(new Intent(PcView.this, StreamSettings.class)
+                .putExtra(StreamSettings.EXTRA_SECTION, "category_connection_settings")));
         settingsButton.setOnClickListener(new OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -406,6 +456,7 @@ public class PcView extends AppCompatActivity implements AdapterFragmentCallback
         UiHelper.showDecoderCrashDialog(this);
 
         refreshProfileButton();
+        refreshLocalOnly();
 
         inForeground = true;
         showTutorialIfReady();
@@ -927,11 +978,11 @@ public class PcView extends AppCompatActivity implements AdapterFragmentCallback
             public void onItemClick(AdapterView<?> arg0, View arg1, int pos,
                                     long id) {
                 ComputerObject computer = (ComputerObject) pcGridAdapter.getItem(pos);
-                if (computer.details.state == ComputerDetails.State.UNKNOWN ||
-                    computer.details.state == ComputerDetails.State.OFFLINE) {
+                ArrowPcState state = ArrowPcState.of(computer.details);
+                if (!state.online()) {
                     // Open the context menu if a PC is offline or refreshing
                     openContextMenu(arg1);
-                } else if (computer.details.pairState != PairState.PAIRED) {
+                } else if (state == ArrowPcState.UNPAIRED) {
                     // Pair an unpaired machine by default
                     doPair(computer.details, null, null);
                 } else {
@@ -939,8 +990,17 @@ public class PcView extends AppCompatActivity implements AdapterFragmentCallback
                 }
             }
         });
+        // A keyboard's menu key or a controller's X opens what the dots on the card open.
+        listView.setOnKeyListener((v, code, event) -> {
+            if (code != KeyEvent.KEYCODE_MENU && code != KeyEvent.KEYCODE_BUTTON_X) return false;
+            View card = listView.getSelectedView();
+            if (card == null) return false;
+            if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) openContextMenu(card);
+            return true;
+        });
         UiHelper.applyStatusBarPadding(listView);
         registerForContextMenu(listView);
+        restorePlace(listView);
     }
 
     public static class ComputerObject {

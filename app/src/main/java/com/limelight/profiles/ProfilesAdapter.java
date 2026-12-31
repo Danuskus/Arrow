@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.limelight.EditProfileActivity;
 import com.limelight.R;
+import com.limelight.ui.ArrowConfirm;
 
 import java.util.List;
 import java.util.UUID;
@@ -44,11 +45,15 @@ public class ProfilesAdapter extends RecyclerView.Adapter<ProfilesAdapter.Profil
         SettingsProfile activeProfile = profilesManager.getActive();
 
         holder.profileName.setText(profile.getName());
-        holder.profileTimestamp.setText(DateUtils.getRelativeTimeSpanString(
-            profile.getModifiedUtc(), System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS));
+        CharSequence changed = DateUtils.getRelativeTimeSpanString(
+            profile.getModifiedUtc(), System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS);
 
         boolean isActive = activeProfile != null && activeProfile.getUuid().equals(profile.getUuid());
+        holder.profileTimestamp.setText(isActive ? context.getString(R.string.ar_in_use, changed) : changed);
         holder.profileActive.setChecked(isActive);
+        holder.profileActive.setContentDescription(context.getString(R.string.ar_use_stream_profile, profile.getName()));
+        holder.editProfile.setContentDescription(context.getString(R.string.ar_edit_label, profile.getName()));
+        holder.deleteProfile.setContentDescription(context.getString(R.string.ar_delete_named, profile.getName()));
 
         // Set click listeners
         holder.profileActive.setOnClickListener(v -> {
@@ -69,7 +74,7 @@ public class ProfilesAdapter extends RecyclerView.Adapter<ProfilesAdapter.Profil
         });
 
         holder.deleteProfile.setOnClickListener(v -> {
-            new AlertDialog.Builder(context)
+            ArrowConfirm.danger(new AlertDialog.Builder(context)
                 .setTitle(R.string.profile_manager_delete_profile)
                 .setMessage(context.getString(R.string.profile_manager_confirm_profile_deleteion, profile.getName()))
                 .setPositiveButton(R.string.profile_manager_delete, (dialog, which) -> {
@@ -78,7 +83,7 @@ public class ProfilesAdapter extends RecyclerView.Adapter<ProfilesAdapter.Profil
                     Toast.makeText(context, context.getString(R.string.profile_manager_profile_deleted, profile.getName()), Toast.LENGTH_SHORT).show();
                 })
                 .setNegativeButton(context.getString(R.string.cancel), null)
-                .show();
+                .show());
         });
 
         // Also make the whole row clickable to edit
