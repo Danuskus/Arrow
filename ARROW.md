@@ -93,7 +93,12 @@ Use the D-pad and A to select. B goes back. The bumpers change tabs. The last ma
 ## Control profiles
 
 - Tap the **stacked layers** icon on the floating strip or the active profile at the top of the menu. You can also open **Control profiles** from the strip’s settings. Scroll the strip sideways if needed.
-- Choose **New profile** for a fresh layout, or **Edit → Duplicate profile** to keep your current adjustments. Pick a name and an icon. Choose **Xbox handheld** to put video above the gamepad. The video uses 50% of the screen by default and can use 40% to 65%. **Classic overlay** draws controls over the video. Each option keeps a separate front layout in that profile.
+- Choose **New profile**, enter a name, pick an icon and choose how it starts. **Create & use** makes the profile and switches to it. Until then nothing is saved, also when you fold the phone.
+  - **Fullscreen** draws the controls over the video. The profile editor calls this layout Classic overlay.
+  - **Handheld** puts the video above the controls. The video uses 50% of the screen by default and can use 40% to 65%.
+  - **Desktop** starts without the gamepad. The toolbar has the keyboard, the mouse mode and the gamepad button that brings the controls back.
+  - **Custom** starts from Fullscreen or Handheld and opens the editor as soon as the profile exists. **Discard** there drops your edits and keeps the profile.
+- The start is only a beginning. You can change everything later. Each profile keeps a separate front layout for Classic overlay and Xbox handheld. To copy a setup you already have, use **Edit → Duplicate profile**.
 - Tap a profile to switch during play. The star marks the profile used when the next stream starts. To change it, use **Edit → Use at stream start → Save**. Choose **Edit** to rename or delete a profile. You must keep at least one.
 - Each profile remembers front and cover layouts, touch feedback, grid settings, gamepad visibility, quick actions up to eight reusable keyboard shortcuts and up to 16 additional buttons in each front layout. Toolbar order, pins, button size and opacity are saved per profile. Grip position and collapse state stay shared. Pairing and stream quality stay separate.
 - The **gamepad icon** shows or hides the on-screen controller. The **folding screen icon** starts or stops the rear panel while unfolded. Each session starts with the physical cover panel off.

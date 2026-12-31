@@ -56,5 +56,18 @@
     <string name="ar_tint_blue">Blue</string>
     <string name="ar_tint_teal">Teal</string>
     <string name="ar_tint_amber">Amber</string>
+    <string name="ar_video_space">Video space  ·  %1$d%%</string>
+    <string name="ar_start_title">Start with</string>
+    <string name="ar_start_full">Fullscreen</string>
+    <string name="ar_start_full_help">Controls over the video</string>
+    <string name="ar_start_handheld">Handheld</string>
+    <string name="ar_start_handheld_help">Video above the controls</string>
+    <string name="ar_start_desktop">Desktop</string>
+    <string name="ar_start_desktop_help">No gamepad, just the toolbar</string>
+    <string name="ar_start_custom">Custom</string>
+    <string name="ar_start_custom_help">Pick a base and edit it</string>
+    <string name="ar_start_named">%1$s. %2$s</string>
+    <string name="ar_start_desktop_note">Keyboard and mouse are on the toolbar. Its gamepad button brings the controls back.</string>
+    <string name="ar_start_custom_note">Create &amp; use saves the profile with this base, then opens the editor. Discard there only drops your edits.</string>
     <string name="ar_profile_in_use">In use</string>
 </resources>

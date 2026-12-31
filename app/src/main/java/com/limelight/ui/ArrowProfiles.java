@@ -92,21 +92,51 @@ public final class ArrowProfiles {
             throw new IllegalArgumentException("Choose a name with 1–44 characters.");
         return name;
     }
-    void rename(String id,String name,int icon) {
+    private String freeName(String id,String name) {
         name = cleanName(name);
         for (String other : ids()) if (!other.equals(id) && name(other).equalsIgnoreCase(name))
             throw new IllegalArgumentException("That name is already in use.");
+        return name;
+    }
+    void rename(String id,String name,int icon) {
+        name = freeName(id,name);
         controls(id).edit().putString("name",name).putInt("icon",icon).apply();
     }
     private void register(String id) {
         index.edit().putString("order",index.getString("order",ORIGINAL)+","+id).apply();
     }
     String create(String name,int icon,boolean xbox) {
-        String id=UUID.randomUUID().toString();
-        rename(id,name,icon);
-        controls(id).edit().putBoolean("xbox_preset",xbox).putBoolean("show_gamepad",true)
-                .putBoolean("pad_enabled",true).putBoolean("show_profiles",true).apply();
+        String id=write(name,icon,xbox?ArrowStart.HANDHELD:ArrowStart.FULLSCREEN,null,50);
         register(id);
+        return id;
+    }
+    /** Everything a new profile starts with, in one step. The list doesn't know it yet. */
+    private String write(String name,int icon,ArrowStart start,ArrowStart base,int percent) {
+        String id=UUID.randomUUID().toString();
+        name=freeName(id,name);
+        SharedPreferences.Editor e=controls(id).edit().putString("name",name).putInt("icon",icon)
+                .putBoolean("xbox_preset",start.split(base)).putBoolean("pad_enabled",start.gamepad())
+                .putInt("video_percent",start.split(base)?Math.max(40,Math.min(65,percent)):50)
+                .putBoolean("show_gamepad",true).putBoolean("show_profiles",true);
+        // Without the gamepad these are what someone reaches for. The gamepad button brings it back.
+        if (!start.gamepad()) e.putBoolean("show_keyboard",true).putBoolean("show_mouse",true);
+        SharedPreferences.Editor classic=front(id,false).edit();
+        for (java.util.Map.Entry<String,JSONObject> place : ArrowStart.overlay().entrySet())
+            classic.putString(place.getKey(),place.getValue().toString());
+        classic.apply();
+        e.apply();
+        return id;
+    }
+    /**
+     * Creates a profile and uses it. A name that isn't allowed throws before anything is written, and the list,
+     * the profile in use and the startup profile change together.
+     */
+    String createAndUse(String name,int icon,ArrowStart start,ArrowStart base,int percent,boolean startup) {
+        String id=write(name,icon,start,base,percent);
+        ArrowToolbarSettings.migrateMonitorPins(controls(id));
+        SharedPreferences.Editor e=index.edit().putString("order",index.getString("order",ORIGINAL)+","+id).putString("active",id);
+        if (startup) e.putString("default",id);
+        e.apply();
         return id;
     }
     void delete(String id) {

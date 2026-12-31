@@ -67,8 +67,11 @@ public final class ArrowPlayLayout {
      * @param fitted the shape Classic keeps, or 0 when it stretches over the window
      */
     public static Screen screen(View root,boolean split,int percent,double aspect,double fitted,boolean fill,boolean top){
-        int w=root.getWidth(),h=root.getHeight();
-        Rect area=usable(root),panel,automatic;
+        return screen(root.getContext(),root.getWidth(),root.getHeight(),usable(root),split,percent,aspect,fitted,fill,top);
+    }
+    /** The same for a window that isn't open. */
+    static Screen screen(Context context,int w,int h,Rect area,boolean split,int percent,double aspect,double fitted,boolean fill,boolean top){
+        Rect panel,automatic;
         if(split){
             int video=videoHeight(area,Math.max(40,Math.min(65,percent)));
             panel=new Rect(area.left,area.top+video,area.right,area.bottom);
@@ -82,7 +85,7 @@ public final class ArrowPlayLayout {
             int left=(w-size[0])/2,y=top?0:(h-size[1])/2;
             automatic=new Rect(left,y,left+size[0],y+size[1]);
         }
-        return new Screen(w,h,area,panel,automatic,split,aspect,key(root.getContext()));
+        return new Screen(w,h,area,panel,automatic,split,aspect,key(context));
     }
     /** Unlike the window's size, neither of these changes when a keyboard takes part of it. */
     private static String key(Context context){

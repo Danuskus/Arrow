@@ -94,6 +94,7 @@
             android:theme="@style/SettingsTheme" />
         <activity
             android:name=".ui.ArrowProfileFiles"
+            android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|screenLayout|fontScale|uiMode|orientation|screenSize|smallestScreenSize|layoutDirection|density"
             android:exported="false"
             android:theme="@style/ArrowEditorTheme" />
         <activity
