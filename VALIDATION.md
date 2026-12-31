@@ -1,5 +1,63 @@
 # Arrow verification
 
+## 1.1.0-a6 starting layouts
+
+Build 29 · Not tested on a phone yet. Decisions are in [starting layouts](docs/starting-layouts.md). The [checklist](app/src/debug/assets/arrow-tests.json) has eleven core checks and three optional ones. It uses throwaway profiles and ends by removing them. Base `aa54678b075341a4989a8f75f9b1873f2954676b`.
+
+### Found on the way
+
+| In Build 28 | Now |
+| --- | --- |
+| Classic's built-in places overlap on the unfolded Fold7. View covers 92% of Menu, and the trackpad button lies entirely over the right stick. Upright, most controls leave the screen | New profiles get places of their own that fit every tested screen. Existing profiles are unchanged, so they keep the overlap |
+| A fold in settings closed the New profile window and lost what was typed | The window, the choice and the text stay |
+| A new profile was saved in several steps | Its files first, then the list, the one in use and the star in one write |
+
+### Saved values compared
+
+A fixture imitates two profiles saved by Build 28. Each has different Classic and Handheld buttons, a cover, a grid, a toolbar, a shortcut, pictures and an icon. One has a position without panel numbers, as older versions saved them, and a damaged entry. One profile is in use and the other has the star.
+
+| Action | Saved values that changed |
+| --- | --- |
+| Open the list and New profile, try all four choices, type a name and cancel | None |
+| Five names that aren't allowed | None |
+| Fold or leave the settings screen with the window open | None |
+| Create each of the four | The new profile's own files, the list and the one in use. The star only when asked |
+| Switch between the two old profiles | Only which one is in use |
+
+### Preview and play
+
+![New profile in Build 28 and Build 29, folded and with large text](docs/images/a6-new-profile.png)
+
+![Preview and play, unfolded and folded](docs/images/a6-preview-play.png)
+
+On six screens, for all four choices and both bases of Custom, the preview's controls have exactly the places play gives them, and the video differs by at most a pixel. In Fullscreen, Handheld and Desktop's gamepad, each control is on the screen and touches no other. The pictures come from Android's own drawing code without a phone. The gray area stands for the video.
+
+### Checks
+
+Android 15's test runtime isn't available in this environment, so the suites ran on Android 13 in a separate copy, with SDK 36, Build Tools 35.0.0 and NDK 27.0.12077973 for the builds.
+
+| Check | Result |
+| --- | --- |
+| Debug suite, Android 13 | 347 of 348 passed |
+| Release suite, Android 13 | 337 of 338 passed, with a fresh worker every 22 classes |
+| Lint | 0 errors, 385 warnings, 388 in Build 28 |
+| Package comparison, keyboard bridge, 16 KB alignment | Passed |
+| Offline form in Chromium, including copy, edit and recopy | Passed |
+
+The one failure in both suites is again `ControllerLightTest.burstKeepsOnlyLatestColorAndCloseCancelsPendingWork`, which passes on Android 15 in the independent runs. The first final release run lost a worker to lack of memory and is not counted.
+
+The stream's own screen code was run without a PC: creating a profile while a stick and a key are held lets go of both once, a stream that starts with a starred Desktop profile can show its gamepad, and Custom opens the editor. The existing picture margin, click, keyboard, folding and shared release tests passed unchanged.
+
+Twelve behaviors were broken on purpose, among them the order of name check and saving, the star, the base of Custom and the fold. All twelve were caught.
+
+### Limits and risks
+
+- Not tried on a phone: a real stream and reconnect, a real fold, TalkBack and a controller in the new window.
+- Fullscreen's buttons keep their shape on every screen, but the gaps between them stretch, most of all upright.
+- **Reset** in the editor restores Classic's built-in places, also in a new profile. Unfolded, those overlap.
+- The settings pictures ignore the space a camera takes. During play they use the real window.
+- The new words are in English only.
+
 ## 1.1.0-a5 visual consistency and navigation
 
 Build 28 · **13 passed, 0 issues, 0 skipped, 0 pending** on the Fold7. All three optional checks passed.
