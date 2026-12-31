@@ -98,15 +98,15 @@ public class ArrowReleaseChecklistTest {
         a=ctrl.get();
         assertFalse(clipboard.hasPrimaryClip());
         assertFalse(tagged(a,"copied").isShown());
-        assertEquals("Copy Arrow A6 results",text(a,"copy"));
+        assertEquals("Copy Arrow RC1 results",text(a,"copy"));
         tagged(a,"copy").performClick();
         String report=copied(a);
         assertEquals(text(a,"report"),report);
-        assertEquals("Arrow A6 · Build "+BuildConfig.VERSION_CODE+" copied. Paste it into your message.",text(a,"copied"));
+        assertEquals("Arrow RC1 · Build "+BuildConfig.VERSION_CODE+" copied. Paste it into your message.",text(a,"copied"));
         ArrowTestRender.render(a.findViewById(android.R.id.content),390,800,"results");
         ArrowTestRender.render(a.findViewById(android.R.id.content),800,360,"results-landscape");
         assertTrue(tagged(a,"copy").isShown());
-        assertTrue(report,report.startsWith("Arrow A6 results\nArrow "+BuildConfig.VERSION_NAME+" · Build "+BuildConfig.VERSION_CODE+"\n"));
+        assertTrue(report,report.startsWith("Arrow RC1 results\nArrow "+BuildConfig.VERSION_NAME+" · Build "+BuildConfig.VERSION_CODE+"\n"));
         assertTrue(report.contains(android.os.Build.MODEL+" · Android "+android.os.Build.VERSION.RELEASE));
         assertTrue(report.contains("1 passed · 1 issue · 1 skipped · "));
         assertTrue(report.contains("· Issue · Folded\n   Left column is missing"));
