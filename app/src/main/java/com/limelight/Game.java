@@ -349,7 +349,8 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     private void showArrowProfiles() {
         if (profileMenu != null || isFinishing() || isDestroyed()) return;
         pauseArrowEditing(true);
-        profileMenu = new com.limelight.ui.ArrowProfileMenu(this, this::applyArrowProfile);
+        profileMenu = new com.limelight.ui.ArrowProfileMenu(this, this::applyArrowProfile)
+                .during(this::arrowScreen, this::showArrowControllerOptions);
         profileMenu.show(() -> {
             profileMenu = null;
             pauseArrowEditing(false);
@@ -401,7 +402,13 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
     }
     private com.limelight.ui.ArrowPlayLayout.Screen arrowEditorScreen(View target) {
         com.limelight.ui.ArrowToolbarSettings settings=new com.limelight.ui.ArrowToolbarSettings(this);
-        return com.limelight.ui.ArrowPlayLayout.screen(target,settings.xboxPreset(),settings.videoPercent(),videoAspect(),
+        return arrowScreen(target,settings.xboxPreset(),settings.videoPercent());
+    }
+    private com.limelight.ui.ArrowPlayLayout.Screen arrowScreen(boolean split,int percent) {
+        return arrowScreen((View)rootView,split,percent);
+    }
+    private com.limelight.ui.ArrowPlayLayout.Screen arrowScreen(View target,boolean split,int percent) {
+        return com.limelight.ui.ArrowPlayLayout.screen(target,split,percent,videoAspect(),
                 streamView.automaticAspect(),streamView.fills(),prefConfig.alignDisplayTopCenter);
     }
     private ImageButton overlayToggleButton;

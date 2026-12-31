@@ -1,7 +1,10 @@
 package com.limelight.ui;
 
+import android.app.Activity;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
+import android.graphics.Point;
+import android.graphics.Rect;
 import android.os.Build;
 import android.view.Display;
 import android.view.Window;
@@ -37,6 +40,23 @@ public final class StreamShape {
         // The on-screen gamepad doesn't properly support portrait here, so don't use it by default.
         return prefs.onscreenController?ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE:
                 ActivityInfo.SCREEN_ORIENTATION_FULL_USER;
+    }
+
+    /** The window a stream would open here, for pictures of a layout. The real one can lose a little to a camera. */
+    static ArrowPlayLayout.Screen screen(Activity activity,boolean split,int percent){
+        PreferenceConfiguration prefs=PreferenceConfiguration.readPreferences(activity);
+        prefs.onscreenController=true;
+        Display display=activity.getWindowManager().getDefaultDisplay();
+        StreamShape shape=of(prefs,display,activity.getResources().getConfiguration().orientation);
+        Point size=new Point();
+        display.getRealSize(size);
+        boolean wide=PreferenceConfiguration.isSquarishScreen(display)?
+                shape.width>shape.height:shape.orientation==Configuration.ORIENTATION_LANDSCAPE;
+        int w=wide?Math.max(size.x,size.y):Math.min(size.x,size.y),h=wide?Math.min(size.x,size.y):Math.max(size.x,size.y);
+        double aspect=(double)shape.width/shape.height;
+        boolean stretch=prefs.videoScaleMode==PreferenceConfiguration.ScaleMode.STRETCH;
+        return ArrowPlayLayout.screen(activity,w,h,new Rect(0,0,w,h),split,percent,aspect,stretch?0:aspect,
+                prefs.videoScaleMode==PreferenceConfiguration.ScaleMode.FILL,prefs.alignDisplayTopCenter);
     }
 
     /** Lets the window reach under the camera for stretched and full-screen native streams. */
