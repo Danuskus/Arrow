@@ -14,6 +14,14 @@ An in-place update keeps pairing files. Android backup and device transfer rules
 
 See [device checks](VALIDATION.md) and the [release checklist](RELEASE-CHECKLIST.md).
 
+## Your PCs
+
+Each PC has a card that says what it is doing: **Online**, **App running**, **Not paired**, **Offline** or **Checking**. The button on the card names what a tap does.
+
+- **Open** shows the PC's apps. **Pair** starts pairing. **Options** appears while a PC can't answer, and leads to Wake-On-LAN and other actions.
+- The three dots open those options at any time. So does holding the card, a keyboard's menu key or X on a controller.
+- **Local network only** above the list shows whether that setting is on. Tap it to open the setting.
+
 ## Install and start
 
 Install the ARM64 APK over the previous Arrow build. Keep the existing app installed so Android retains the pairing and preferences. Check your saved profiles, layouts and shortcuts after the update. Older installations first copy their old layouts into **My controls**. The Profiles button starts with your previous visibility setting. Changes now apply to the current profile.
@@ -30,7 +38,7 @@ In **Stream profiles**, tap **+** to start a draft. The pencil changes its name 
 
 ## Find a setting
 
-During a stream, choose **Disconnect** to leave the PC app running. If you see the games list, go Back once. From the PC list, tap the gear in the upper left for **Arrow settings**. Hold any of the four PC list icons for about a second, then lift your finger. A label such as **Arrow settings** or **Add a PC manually** stays visible briefly. Holding leaves you on the PC list. The floating gear during play customizes the toolbar.
+During a stream, choose **Disconnect** to leave the PC app running. If you see the games list, go Back once. From the PC list, tap the gear in the upper right for **Arrow settings**. Hold any of the four PC list icons for about a second, then lift your finger. A label such as **Arrow settings** or **Add a PC manually** stays visible briefly. Holding leaves you on the PC list. The floating gear during play customizes the toolbar.
 
 Settings fills the usable window in portrait, landscape and split screen. Starting at 660 dp of available width, the group list sits beside the options. In a smaller window, choose a group and use Back to return. Type in Search to filter across groups. Dismiss the keyboard and press Back to clear the search, or use the clear icon. Disabled results include their controlling switch. Search for **Advanced** to see the four video controls that moved.
 

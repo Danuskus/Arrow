@@ -1,5 +1,63 @@
 # Arrow verification
 
+## 1.1.0-a5 visual consistency and navigation
+
+Build 28 · Not tested on a phone yet. Decisions are in [visual style](docs/visual-style.md). The [checklist](app/src/debug/assets/arrow-tests.json) has ten core checks and three optional ones, and asks which screen felt crowded or hard to read. Base `a3a9359f6c47ccdf06b6037107dc18cf2d409c91`.
+
+### What was hard to use in Build 27
+
+| Finding | Now |
+| --- | --- |
+| A PC's state was an unlabeled symbol, with its name faded when offline. Nothing said what a tap does | Words and a named button on each card |
+| Screen readers got the PC's name and no state | Name, state and action |
+| Folding sent settings to the top of the page, or back to the list of groups when Video was open | The same page and place |
+| Large text removed the names of the stream menu's tabs | Names stay while they fit, which they do at 1.5× on the folded Fold7 |
+| The open tab, settings group and active toolbar button differed by color only | A small bar as well |
+| A blocked row faded its own explanation to about half | The explanation stays readable |
+| Quitting from the PC and app lists asked Yes or No | Quit session or Cancel, as in the stream |
+| The opacity slider's position would be read as a second, different percentage. Found in the code, not heard on a phone | The real opacity, on Android 11 and later |
+| Toolbar options used square buttons in capitals, and profile dialogs had a black block inside | The shared parts |
+
+### Compared at the same sizes
+
+![PC list: unfolded, folded and large text](docs/images/a5-pcs.png)
+
+![Settings: unfolded, folded and large text](docs/images/a5-settings.png)
+
+![PC list and settings in narrow landscape](docs/images/a5-landscape.png)
+
+![Stream menu, large text, keyboard focus, toolbar options and control profiles](docs/images/a5-stream.png)
+
+`ArrowScreensTest` draws these in every build, also the editor, Try, stream profiles and the app list. The pictures come from Android's own drawing code without a phone. They can't show animations, so the spinner on a PC that is being checked is missing. Real insets, the hinge, blur and brightness aren't in them. Dialogs are drawn at a chosen width.
+
+### Checks
+
+Android 15's test runtime could not be downloaded here, so the suites ran on Android 13 in a separate copy, as in A1 to A4.
+
+| Check | Result |
+| --- | --- |
+| Debug suite, Android 13 | 330 of 331 passed |
+| Release suite, Android 13 | 320 of 321 passed |
+| Lint | 0 errors, 388 warnings, 406 in Build 27 |
+| Package comparison, keyboard bridge, 16 KB alignment | Passed |
+| Offline form in Chromium, including copy, edit and recopy | Passed 5 times in a row |
+
+The one failure in both suites is again `ControllerLightTest.burstKeepsOnlyLatestColorAndCloseCancelsPendingWork`, which passed on Android 15 in the independent runs. All A3 picture and keyboard tests and A4 style, copy and shared input tests passed.
+
+The A4 lint review found four new warnings and one that had gone. All four are repaired and none is suppressed: the sample no longer allocates while drawing and has a constructor for tools, the slider watches touches without replacing their handling, and one message no longer needs a plural.
+
+Eleven behaviors were broken on purpose, among them the place after a fold, the focus outline, tab names in large text and one undo per slider step. All eleven were caught.
+
+At seven window and text sizes down to 320 dp, a test walks the PC list, the four menu tabs and the profile list. Everything pressable there has a name, is at least 44 dp high and stays inside the window. Words keep their full height. Long names can still end in an ellipsis.
+
+### Limits and risks
+
+- Not tried on a phone: TalkBack, a real fold, a real controller, and the toolbar's bar over a bright game.
+- Buttons are 44 dp high instead of 40, so the editor's preview is about 4% smaller. Saved positions are the same.
+- The names, the state words and the new button labels are in English only. Other languages show them in English.
+- The PC options menu itself is Android's and looks the same as before.
+- A very narrow window with large text can still hide the menu's tab names. Their icons keep spoken names.
+
 ## 1.1.0-a4 advanced controls
 
 Build 27 · **12 passed, 0 issues, 0 skipped, 0 pending** on the Fold7. All three optional checks passed.
