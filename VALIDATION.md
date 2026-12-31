@@ -2,7 +2,26 @@
 
 ## 1.1.0-a4 advanced controls
 
-Build 27 · **Not yet tested on a phone.** Use the [device checklist](app/src/debug/assets/arrow-tests.json). Decisions are in [control styles](docs/control-styles.md). Base `e7aabd9cb8a316f1d7d9c660e87de340a258f1e2`.
+Build 27 · **12 passed, 0 issues, 0 skipped, 0 pending** on the Fold7. All three optional checks passed.
+
+| # | Device check | Screen | Result |
+| --- | --- | --- | --- |
+| 01 | Keep your current setup | N/A | Pass |
+| 02 | Style one button, then several | Both | Pass |
+| 03 | Undo, Try and Discard | Unfolded | Pass |
+| 04 | Copy a custom button | Both | Pass |
+| 05 | Style a whole profile | Unfolded | Pass |
+| 06 | Looks and copies in play | Both | Pass |
+| 07 | Which profile am I editing? | Unfolded | Pass |
+| 08 | Picture and keyboard still work | Both | Pass |
+| 09 | Copy, change, copy again | N/A | Pass |
+| 10 | Cover pads | Unfolded | Pass |
+| 11 | Fold while styling | Both | Pass |
+| 12 | Controller or mouse | Unfolded | Pass |
+
+Check 12 does not distinguish controller from mouse. The report did not separately assess TalkBack or contrast over a bright game.
+
+[Build 27 checklist](https://github.com/Danuskus/Arrow/blob/4234d25f8be083368ed1398f7949fd30feafed10/app/src/debug/assets/arrow-tests.json). Decisions are in [control styles](docs/control-styles.md). Base `e7aabd9cb8a316f1d7d9c660e87de340a258f1e2`.
 
 ### Faults found in Build 26
 
@@ -35,7 +54,7 @@ Reviewed from `f90f6ce36a6198d4d3040bf49a5c4e5d92d067f1`. The corrected arm64 bu
 - Verified the keyboard bridge, tester and release package separation, 16 KB APK alignment and update certificate against Build 26.
 - Offline Chromium form checks passed, including copy, edit and recopy.
 - Signed private tester SHA-256 `9d808393ed3e5181179155b355efdb93ccdd87e9bda97e75c985e63bd2e41f57`.
-- Physical Fold7 checks are pending. No public release.
+- Physical checks passed as recorded above. This was a private tester.
 
 ### Original implementation checks
 
@@ -60,7 +79,7 @@ Seven behaviors were broken on purpose. Six were caught at once. The seventh, a 
 - The floating stick option stays invisible until touched, so its color only shows then.
 - The Style slider stops at 10%. **Properties** still takes any number down to 0.
 - Two Tap copies of one controller button within 55 ms count as one press.
-- Automated tests stop at what Arrow hands to the connection. Real games, the physical cover and folding need the checklist.
+- Automated tests stop at what Arrow hands to the connection. See the device results above for streaming, cover and folding checks.
 
 ## 1.1.0-a3 picture placement
 

@@ -89,7 +89,7 @@ Find the first mismatch before choosing a fix. If the dimensions agree, check te
 
 ### 2. Editor and local picture placement
 
-[A4, Build 27](docs/A4.md) passed independent review after a duplicate placement fix and awaits Fold7 checks. See [control styles](docs/control-styles.md). [A3](docs/A3.md) passed all 13 device checks including keyboard movement and copy after editing. See [results and risks](VALIDATION.md) and [how placement works](docs/picture-placement.md).
+[A4, Build 27](docs/A4.md) passed all 12 Fold7 checks after independent review and a duplicate placement fix. See [control styles](docs/control-styles.md). [A3](docs/A3.md) passed all 13 device checks including keyboard movement and copy after editing. See [results and risks](VALIDATION.md) and [how placement works](docs/picture-placement.md).
 
 First reproduce the preview height discrepancy with the gamepad hidden. Compare the editor and live session with system bars visible and hidden. Use the same usable bounds for preview, rendering and input mapping.
 
@@ -98,6 +98,8 @@ First reproduce the preview height discrepancy with the gamepad hidden. Compare 
 - Save folded and unfolded layouts by orientation. Make the scope of edits clear when changing one layout or the whole profile. Check touch, mouse and pen coordinates after moving the picture. Taps in empty margins must never click the desktop.
 
 ### 3. Profiles and visual consistency
+
+[A5, Build 28](docs/A5.md) focuses on visual consistency and navigation using existing profiles. Plan the starting layouts and migration below as a separate follow-up so any changes to saved behavior can be tested in isolation.
 
 Offer Fullscreen, Handheld, Desktop and Custom starting layouts. Test migration from Classic and Xbox with edited bindings, saved positions and the selected default intact. Keep existing custom profiles usable. Verify an in-place upgrade before changing defaults.
 
