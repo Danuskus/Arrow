@@ -196,7 +196,7 @@ public class ArrowProfilesTest {
         ArrowProfileFiles files=Robolectric.buildActivity(ArrowProfileFiles.class).setup().visible().get();
         AlertDialog picker=ShadowAlertDialog.getLatestAlertDialog();
         View content=root(picker);
-        android.widget.Button selected=(android.widget.Button)ArrowEditingTest.find(content,"My controls");
+        android.widget.Button selected=(android.widget.Button)ArrowEditingTest.find(content,"My controls  ·  In use");
         assertNotNull(selected.getCompoundDrawablesRelative()[0]);
         assertNotNull(selected.getCompoundDrawablesRelative()[2]);
         ArrowEditingTest.find(content,"Edit").performClick();
