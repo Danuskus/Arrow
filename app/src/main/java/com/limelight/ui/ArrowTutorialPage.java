@@ -39,15 +39,6 @@ final class ArrowTutorialPage extends ArrowStyle {
         this.practice = practice;
     }
 
-    ImageView icon(int id, int color, int size) {
-        ImageView image = new ImageView(a);
-        image.setImageResource(id);
-        image.setColorFilter(color);
-        image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        image.setLayoutParams(new LinearLayout.LayoutParams(dp(size),dp(size)));
-        return image;
-    }
-
     private TextView label(int id, int size, int color, boolean bold) {
         TextView t = text(a.getString(id),size,color);
         t.setPadding(0,0,0,0);
@@ -61,7 +52,7 @@ final class ArrowTutorialPage extends ArrowStyle {
         line.setPadding(0,dp(7),0,dp(7));
         ImageView mark = icon(icon,name==R.string.tour_quit ? DANGER : ACCENT,38);
         mark.setPadding(dp(8),dp(8),dp(8),dp(8));
-        mark.setBackground(shape(TILE,12));
+        mark.setBackground(shape(TILE,CONTROL));
         line.addView(mark);
         LinearLayout copy = layout(true);
         copy.setPaddingRelative(dp(12),0,0,0);
@@ -204,7 +195,7 @@ final class ArrowTutorialPage extends ArrowStyle {
         field.addView(bar,-2,-2);
         panel.addView(field,-1,dp(148));
         example = layout(true);
-        example.setBackground(shape(SURFACE,16));
+        example.setBackground(shape(SURFACE,PANEL));
         example.setPadding(dp(8),dp(8),dp(8),dp(10));
         example.setTag("tour-example");
         panel.addView(example);
@@ -226,7 +217,7 @@ final class ArrowTutorialPage extends ArrowStyle {
             button.setTag("tour-tab-"+i);
             button.setSelected(i==selected);
             if (i==selected) {
-                button.setBackground(target(SELECTED,14));
+                button.setBackground(current(true,CONTROL));
                 button.setColorFilter(ACCENT);
             }
             top.addView(button,new LinearLayout.LayoutParams(0,dp(48),1));
@@ -246,7 +237,7 @@ final class ArrowTutorialPage extends ArrowStyle {
         b.setImageResource(icon);
         b.setColorFilter(TEXT);
         b.setContentDescription(a.getString(name));
-        b.setBackground(target(0,14));
+        b.setBackground(target(0,CONTROL));
         b.setOnClickListener(v -> action.run());
         androidx.appcompat.widget.TooltipCompat.setTooltipText(b,b.getContentDescription());
         return b;

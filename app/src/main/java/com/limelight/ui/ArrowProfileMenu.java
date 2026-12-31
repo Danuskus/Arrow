@@ -1,7 +1,6 @@
 package com.limelight.ui;
 
 import android.app.Activity;
-import android.graphics.drawable.Drawable;
 import com.limelight.R;
 import android.app.AlertDialog;
 import android.content.SharedPreferences;
@@ -26,14 +25,8 @@ public final class ArrowProfileMenu extends ArrowStyle {
     ArrowProfileMenu(Activity context,Runnable change,Files files){
         super(context);this.change=change;this.files=files;store=new ArrowProfiles(context);
     }
-    private Drawable symbol(int icon,int color){
-        Drawable d=androidx.appcompat.content.res.AppCompatResources.getDrawable(a,icon).mutate();
-        d.setBounds(0,0,dp(20),dp(20));
-        d.setTint(color);
-        return d;
-    }
     private void iconStyle(ImageButton b,boolean selected){
-        b.setBackground(target(selected?ACCENT:TILE,10));
+        b.setBackground(target(selected?ACCENT:TILE,CONTROL));
         b.setColorFilter(selected?SURFACE:TEXT);
         b.setSelected(selected);
     }
@@ -44,31 +37,28 @@ public final class ArrowProfileMenu extends ArrowStyle {
         for(String id:store.ids()){
             LinearLayout row=layout(false);
             boolean active=store.active().equals(id);
-            Button name=button(store.name(id),()->{
+            boolean startup=store.startup().equals(id);
+            int ink=active?INK:ACCENT;
+            Button name=row(ArrowProfiles.ICONS[store.iconIndex(id)],store.name(id)+(active?"  ·  "+a.getString(R.string.ar_profile_in_use):""),()->{
                 store.activate(id);picker.dismiss();change.run();
                 if(files!=null)show();else done.run();
             });
             style(name,active);
-            boolean startup=store.startup().equals(id);
-            int ink=active?SURFACE:ACCENT;
-            name.setCompoundDrawablePadding(dp(8));
             name.setCompoundDrawablesRelative(symbol(ArrowProfiles.ICONS[store.iconIndex(id)],ink),null,
                     startup?symbol(R.drawable.ar_star,ink):null,null);
-            name.setGravity(android.view.Gravity.START|android.view.Gravity.CENTER_VERTICAL);
-            name.setContentDescription("Use "+store.name(id)+(startup?", startup profile":""));
+            name.setContentDescription("Use "+store.name(id)+(active?", in use":"")+(startup?", startup profile":""));
             row.addView(name,flex());
-            Button edit=button("Edit",()->details(id));edit.setContentDescription("Edit "+store.name(id));
+            Button edit=button("Edit",()->details(id));edit.setMinHeight(dp(48));edit.setMinimumHeight(dp(48));edit.setContentDescription("Edit "+store.name(id));
             add(row,edit);content.addView(row);
         }
-        Button create=button("New profile",()->details(null));
-        create.setCompoundDrawablesRelative(symbol(R.drawable.ar_plus,ACCENT),null,null,null);
+        Button create=row(R.drawable.ar_plus,"New profile",()->details(null));
         add(content,create);
         if(files!=null){
-            Button layout=button(a.getString(R.string.ar_edit_layout,store.name(store.active())),files::edit);
+            Button layout=row(R.drawable.ar_edit,a.getString(R.string.ar_edit_layout,store.name(store.active())),files::edit);
             layout.setTag("edit.layout");
             add(content,layout);
-            add(content,button("Import JSON",files::read));
-            add(content,button("Export  ·  "+store.name(store.active()),()->files.write(store.active())));
+            add(content,row(R.drawable.ar_clipboard_down,"Import JSON",files::read));
+            add(content,row(R.drawable.ar_clipboard_up,"Export  ·  "+store.name(store.active()),()->files.write(store.active())));
         } else content.addView(text("For JSON import and export, open Arrow settings from the PC list and choose Profiles → Control profiles.",13,MUTED));
         picker=new AlertDialog.Builder(a).setTitle("Control profiles").setView(scroll(content)).setPositiveButton("Done",null).show();
         Runnable exit=files==null?done:a::finish;
@@ -124,7 +114,7 @@ public final class ArrowProfileMenu extends ArrowStyle {
             iconStyle(buttons[i],i==icon[0]);add(icons,buttons[i]);
         }
         body.addView(strip(icons));
-        body.addView(text(creating?"Starting layout":"Layout",15,ACCENT));
+        body.addView(section(creating?"Starting layout":"Layout"));
         boolean xbox=creating||settings.getBoolean("xbox_preset",false);
         RadioGroup templates=new RadioGroup(a);
         RadioButton classic=new RadioButton(a),handheld=new RadioButton(a);
@@ -138,7 +128,7 @@ public final class ArrowProfileMenu extends ArrowStyle {
         SeekBar percent=new SeekBar(a);percent.setMax(25);percent.setProgress(creating?10:settings.getInt("video_percent",50)-40);
         percent.setContentDescription("Video percentage");body.addView(percent);
         Runnable label=()->{split.setText("Video space  ·  "+(40+percent.getProgress())+"%");
-            percent.setEnabled(handheld.isChecked());split.setAlpha(handheld.isChecked()?1:.4f);};
+            percent.setEnabled(handheld.isChecked());spoken(percent,(40+percent.getProgress())+"%");split.setAlpha(handheld.isChecked()?1:FADED);};
         templates.setOnCheckedChangeListener((group,checked)->label.run());
         percent.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
             public void onProgressChanged(SeekBar bar,int p,boolean user){label.run();}
@@ -147,11 +137,14 @@ public final class ArrowProfileMenu extends ArrowStyle {
         });label.run();
         CheckBox enabled=check("Show on-screen gamepad",creating||settings.getBoolean("pad_enabled",PreferenceConfiguration.readPreferences(a).onscreenController));
         CheckBox startup=check("Use at stream start",!creating&&id.equals(store.startup()));
+        // The same star as in the list.
+        startup.setCompoundDrawablesRelative(null,null,symbol(R.drawable.ar_star,ACCENT),null);
+        startup.setCompoundDrawablePadding(dp(8));
         if(startup.isChecked())startup.setEnabled(false);
         body.addView(enabled);body.addView(startup);
         Button duplicate=button("Duplicate profile",()->{}),remove=button("Delete profile",()->{});
-        if(!creating){add(body,duplicate);if(store.ids().size()>1){remove.setTextColor(0xffff858f);add(body,remove);}}
-        AlertDialog d=new AlertDialog.Builder(a).setTitle(creating?"New profile":"Edit profile")
+        if(!creating){add(body,duplicate);if(store.ids().size()>1){danger(remove);add(body,remove);}}
+        AlertDialog d=new AlertDialog.Builder(a).setTitle(creating?"New profile":a.getString(R.string.ar_edit_label,store.name(id)))
                 .setView(scroll(body)).setPositiveButton(creating?"Create & use":"Save",null).setNegativeButton("Cancel",null).show();
         d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             try {
@@ -169,9 +162,9 @@ public final class ArrowProfileMenu extends ArrowStyle {
             try {JSONObject copy=store.export(id);d.dismiss();importCopy(copy,false);}
             catch(JSONException|IllegalArgumentException e){error(e);}
         });
-        remove.setOnClickListener(v->new AlertDialog.Builder(a).setTitle("Delete "+store.name(id)+"?")
+        remove.setOnClickListener(v->ArrowConfirm.danger(new AlertDialog.Builder(a).setTitle("Delete "+store.name(id)+"?")
                 .setMessage("This removes its saved controls and shortcuts.")
                 .setPositiveButton("Delete",(dlg,which)->{store.delete(id);d.dismiss();refresh();})
-                .setNegativeButton("Cancel",null).show());
+                .setNegativeButton("Cancel",null).show()));
     }
 }

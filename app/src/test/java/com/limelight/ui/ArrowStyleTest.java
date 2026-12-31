@@ -483,6 +483,16 @@ public class ArrowStyleTest {
         s.onKeyDown(KeyEvent.KEYCODE_DPAD_LEFT,new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_DPAD_LEFT));idle();
         assertTrue(e.board.item(3).opacity<100);
         click(e,"Undo");assertEquals(100,e.board.item(3).opacity);
+        int before=e.board.undo.size();
+        assertTrue(s.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD,null));idle();
+        float stepped=e.board.item(3).opacity;
+        assertTrue(stepped<100);assertEquals("one step, one undo",before+1,e.board.undo.size());
+        assertTrue("the new value is spoken",s.getContentDescription().toString().contains((int)stepped+"%"));
+        android.os.Bundle exact=new android.os.Bundle();
+        exact.putFloat(android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE,40);
+        assertTrue(s.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId(),exact));idle();
+        assertEquals(40+ArrowStylePanel.FAINTEST,e.board.item(3).opacity);
+        click(e,"Undo");click(e,"Undo");assertEquals(100,e.board.item(3).opacity);
         // Try shows the draft, sends nothing and returns to the panel.
         click(e,"Try");settle(e,2184,1968);
         assertFalse(tag(e,"style.panel").isShown());

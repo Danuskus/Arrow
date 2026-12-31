@@ -333,6 +333,7 @@ public class AppView extends AppCompatActivity implements AdapterFragmentCallbac
         TextView label = findViewById(R.id.appListText);
         setTitle(computerName);
         label.setText(computerName);
+        findViewById(R.id.arrowPageBack).setOnClickListener(v -> finish());
 
         this.prefConfig = PreferenceConfiguration.readPreferences(this);
 

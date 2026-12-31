@@ -2,10 +2,8 @@ package com.limelight.ui;
 
 import android.app.AlertDialog;
 import android.content.Context;
-import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.TextView;
 import com.limelight.R;
 
 /** Strip ordering, visibility and access to the two layout editors. */
@@ -18,40 +16,34 @@ public final class ArrowToolbarEditor {
         this.coverEditor=coverEditor;
         this.context=context; this.settings=settings; this.changed=changed; this.coverStatus=coverStatus; this.controllerOptions=controllerOptions;
     }
-    private LinearLayout column() {
-        LinearLayout layout=new LinearLayout(context); layout.setOrientation(LinearLayout.VERTICAL);
-        int pad=Math.round(20*context.getResources().getDisplayMetrics().density);
-        layout.setPadding(pad,pad/2,pad,pad/2); return layout;
-    }
     public void show() {
-        LinearLayout content=column(); ScrollView scroll=new ScrollView(context); scroll.addView(content);
-        TextView help=new TextView(context); help.setText(R.string.arrow_toolbar_help);
-        content.addView(help);
-        Button order=new Button(context);order.setText(R.string.ar_order);content.addView(order);
-        order.setOnClickListener(v->{
-            LinearLayout tools=column();
-            ScrollView scroller=new ScrollView(context);scroller.addView(tools);
-            ArrowToolbarOrder arrangement=new ArrowToolbarOrder(context,settings,changed,scroller);
-            TextView message=new TextView(context);message.setText(R.string.ar_drag);tools.addView(message);
-            TextView pinned=new TextView(context);pinned.setText(R.string.ar_shown);tools.addView(pinned);
-            tools.addView(arrangement.items);arrangement.refresh();
-            new AlertDialog.Builder(context).setTitle(R.string.ar_order).setView(scroller).setPositiveButton(R.string.ar_done,null).show();
-        });
-        TextView appearance=new TextView(context);appearance.setText(R.string.ar_appearance);content.addView(appearance);
+        ArrowStyle look=new ArrowStyle(context);
+        LinearLayout content=look.layout(true);
+        ScrollView scroll=look.scroll(content);
+        content.addView(look.text(context.getString(R.string.arrow_toolbar_help),14,ArrowStyle.MUTED));
+        look.add(content,look.row(R.drawable.arrow_drag_handle,context.getString(R.string.ar_order),this::order));
+        content.addView(look.section(context.getString(R.string.ar_appearance)));
         new ArrowToolbarOrder(context,settings,changed,scroll).sliders(content);
-        Button profilesButton=new Button(context);profilesButton.setText(R.string.ar_profiles);
-        content.addView(profilesButton);
-        Button layout=new Button(context);layout.setText(R.string.ar_controller_options);
-        content.addView(layout);
-        Button cover = new Button(context);
-        cover.setText(R.string.ar_cover_editor);
-        content.addView(cover);
-        Button status=new Button(context); status.setText(R.string.ar_cover_status);
-        status.setOnClickListener(v->coverStatus.run()); content.addView(status);
-        AlertDialog options=new AlertDialog.Builder(context).setTitle(R.string.ar_toolbar).setView(scroll)
+        content.addView(look.section(context.getString(R.string.ar_controls)));
+        AlertDialog[] options={null};
+        look.add(content,look.row(R.drawable.ar_profiles,context.getString(R.string.ar_profiles),()->leave(options,profiles)));
+        look.add(content,look.row(R.drawable.ar_edit,context.getString(R.string.ar_controller_options),()->leave(options,controllerOptions)));
+        look.add(content,look.row(R.drawable.ar_rear_edit,context.getString(R.string.ar_cover_editor),()->leave(options,coverEditor)));
+        look.add(content,look.row(R.drawable.ar_stats,context.getString(R.string.ar_cover_status),coverStatus));
+        options[0]=new AlertDialog.Builder(context).setTitle(R.string.ar_toolbar).setView(scroll)
             .setPositiveButton(R.string.ar_done,null).show();
-        profilesButton.setOnClickListener(v->{options.dismiss();profiles.run();});
-        layout.setOnClickListener(v->{options.dismiss();controllerOptions.run();});
-        cover.setOnClickListener(v->{options.dismiss();coverEditor.run();});
+    }
+    private static void leave(AlertDialog[] options,Runnable next) {
+        options[0].dismiss();next.run();
+    }
+    private void order() {
+        ArrowStyle look=new ArrowStyle(context);
+        LinearLayout tools=look.layout(true);
+        ScrollView scroller=look.scroll(tools);
+        ArrowToolbarOrder arrangement=new ArrowToolbarOrder(context,settings,changed,scroller);
+        tools.addView(look.text(context.getString(R.string.ar_drag),14,ArrowStyle.MUTED));
+        tools.addView(look.section(context.getString(R.string.ar_shown)));
+        tools.addView(arrangement.items);arrangement.refresh();
+        new AlertDialog.Builder(context).setTitle(R.string.ar_order).setView(scroller).setPositiveButton(R.string.ar_done,null).show();
     }
 }

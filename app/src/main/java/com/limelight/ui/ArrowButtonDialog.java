@@ -145,7 +145,7 @@ final class ArrowButtonDialog extends ArrowStyle {
         style((Button)icons.getChildAt(0),index==0);
         for(int n=1;n<icons.getChildCount();n++){
             View v=icons.getChildAt(n);
-            v.setBackground(shape(n==index?0xff65305a:0,9));v.setSelected(n==index);
+            v.setBackground(target(n==index?SELECTED:0,CONTROL));v.setSelected(n==index);
         }
     }
     private boolean apply(){

@@ -34,7 +34,7 @@ final class ArrowStylePanel extends ArrowStyle {
         this.board=board;this.settle=settle;this.preview=preview;this.changed=changed;
         view=layout(true);view.setTag("style.panel");
         LinearLayout row=layout(false);
-        sample=new ArrowStyleSample(a,board);
+        sample=new ArrowStyleSample(a).show(board);
         row.addView(sample,new LinearLayout.LayoutParams(dp(92),dp(44)));
         for(ArrowTint tint:ArrowTint.values()){
             Button b=button("",()->{settle.run();board.setColor(tint);changed.run();});
@@ -55,11 +55,11 @@ final class ArrowStylePanel extends ArrowStyle {
         second=layout(false);
         value=text("",13,TEXT);value.setTag("style.value");value.setMaxLines(2);
         slider=new androidx.appcompat.widget.AppCompatSeekBar(a){
-            @Override public boolean onTouchEvent(MotionEvent e){
+            @Override public boolean dispatchTouchEvent(MotionEvent e){
                 // The row around it must not scroll away with the drag.
                 if(e.getActionMasked()==MotionEvent.ACTION_DOWN && getParent()!=null)getParent().requestDisallowInterceptTouchEvent(true);
                 if(e.getActionMasked()==MotionEvent.ACTION_CANCEL)board.end(true);
-                return super.onTouchEvent(e);
+                return super.dispatchTouchEvent(e);
             }
         };
         slider.setMax(100-FAINTEST);
@@ -102,6 +102,7 @@ final class ArrowStylePanel extends ArrowStyle {
         String mixed=a.getString(R.string.ar_style_mixed);
         value.setText(color==null && opacity<0?mixed:(color==null?mixed:a.getString(color.label))+"  ·  "+(opacity<0?mixed:opacity+"%"));
         slider.setContentDescription(a.getString(R.string.ar_style_opacity,opacity<0?mixed:opacity+"%"));
+        spoken(slider,opacity<0?mixed:opacity+"%");
     }
     void refresh(){
         boolean any=!board.selection.isEmpty();
@@ -118,18 +119,18 @@ final class ArrowStylePanel extends ArrowStyle {
             b.setBackground(states);
             // The ring alone would be hard to tell apart for some people.
             b.setText(on?"✓":"");b.setTextColor(TEXT);b.setSelected(on);
-            b.setEnabled(any);b.setAlpha(any?1:.4f);
+            enabled(b,any);
         }
         boolean plain=color==ArrowTint.ORIGINAL && board.opacity()==100;
         for(Button b:new Button[]{original,all}){
             boolean value=any && (b==all || !plain);
-            b.setEnabled(value);b.setAlpha(value?1:.45f);
+            enabled(b,value);
         }
         slider.setEnabled(any);
         int opacity=board.opacity();
         // A mixed selection shows its first control until someone moves the slider.
         if(any)slider.setProgress(Math.max(0,(opacity<0?board.item(board.first()).opacity:opacity)-FAINTEST));
-        slider.setAlpha(any?(opacity<0?.55f:1):.4f);
+        slider.setAlpha(any?(opacity<0?.55f:1):FADED);
         name();
         sample.invalidate();
     }

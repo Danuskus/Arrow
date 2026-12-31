@@ -22,6 +22,8 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceFragmentCompat;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.limelight.R;
 import com.limelight.profiles.ProfilesManager;
@@ -37,6 +39,10 @@ public final class ArrowSettingsView extends LinearLayout {
     public static final class Navigation extends ViewModel {
         String section;
         String query = "";
+        // Where the open page and the list of groups are scrolled to. A fold can rebuild both.
+        int row, offset, list;
+
+        public void open(String key) { section = key; }
     }
 
     private final PreferenceFragmentCompat fragment;
@@ -54,7 +60,11 @@ public final class ArrowSettingsView extends LinearLayout {
     private final OnBackPressedCallback back = new OnBackPressedCallback(false) {
         @Override public void handleOnBackPressed() {
             if (!nav.query.isEmpty()) clearSearch();
-            else choose(null);
+            else {
+                String left = nav.section;
+                choose(null);
+                focusGroup(left);
+            }
         }
     };
 
@@ -208,9 +218,9 @@ public final class ArrowSettingsView extends LinearLayout {
         heading.setPadding(dp(6),0,dp(14),0);
         header.addView(heading);
         LinearLayout searchBox = style.layout(false);
-        searchBox.setBackground(style.shape(SURFACE,14));
+        searchBox.setBackground(style.shape(SURFACE,CONTROL));
         searchBox.setPadding(dp(12),0,0,0);
-        searchBox.addView(icon(R.drawable.ar_search, MUTED), dp(20), dp(20));
+        searchBox.addView(style.icon(R.drawable.ar_search, MUTED, 20));
         search = new EditText(getContext());
         search.setTag("settings-search");
         search.setHint("Search");
@@ -242,6 +252,7 @@ public final class ArrowSettingsView extends LinearLayout {
         sidebar.addView(sections);
         sidebar.setPadding(dp(10),0,dp(10),dp(10));
         sidebar.setClipToPadding(false);
+        sidebar.setScrollBarStyle(SCROLLBARS_OUTSIDE_OVERLAY);
         body.addView(sidebar, new LayoutParams(-1,-1));
         body.addView(preferences, new LayoutParams(0,-1,1));
         empty = style.text(getContext().getString(R.string.ar_search_empty),16,MUTED);
@@ -252,13 +263,13 @@ public final class ArrowSettingsView extends LinearLayout {
         wide = getResources().getConfiguration().screenWidthDp >= 660;
         buildSidebar();
         refreshScope();
-        filter();
+        filter(false);
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s,int start,int count,int after) {}
             @Override public void onTextChanged(CharSequence s,int start,int before,int count) {}
             @Override public void afterTextChanged(Editable text) {
                 nav.query = text.toString();
-                filter();
+                filter(true);
             }
         });
         search.setOnEditorActionListener((v,action,e) -> {
@@ -275,18 +286,11 @@ public final class ArrowSettingsView extends LinearLayout {
         if (category != null) groups.add(new Group(category, icon, hint));
     }
 
-    private ImageView icon(int resource, int color) {
-        ImageView v = new ImageView(getContext());
-        v.setImageResource(resource);
-        v.setColorFilter(color);
-        return v;
-    }
-
     private ImageButton iconButton(int resource, String name, Runnable action) {
         ImageButton button = new ImageButton(getContext());
         button.setMinimumHeight(dp(48));
         button.setMinimumWidth(dp(48));
-        button.setBackground(style.target(0,14));
+        button.setBackground(style.target(0,CONTROL));
         button.setContentDescription(name);
         ArrowButtonHint.bind(fragment.requireActivity(), button);
         button.setImageResource(resource);
@@ -303,9 +307,9 @@ public final class ArrowSettingsView extends LinearLayout {
             group.button = row;
             row.setTag(group.category.getKey());
             row.setFocusable(true);
-            row.setMinimumHeight(dp(wide ? 52 : 64));
-            row.setPadding(dp(14),dp(9),dp(12),dp(9));
-            row.addView(icon(group.icon,ACCENT),dp(22),dp(22));
+            row.setMinimumHeight(dp(wide ? 48 : 64));
+            row.setPaddingRelative(dp(16),dp(wide ? 5 : 9),dp(12),dp(wide ? 5 : 9));
+            row.addView(style.icon(group.icon,ACCENT,22));
             LinearLayout words = style.layout(true);
             words.setPadding(dp(9),0,dp(5),0);
             TextView label = style.text(group.category.getTitle().toString(),16,TEXT);
@@ -317,9 +321,13 @@ public final class ArrowSettingsView extends LinearLayout {
                 hint.setPadding(dp(4),dp(2),0,0);
                 words.addView(hint);
                 row.addView(words,style.flex());
-                row.addView(icon(R.drawable.ar_next,MUTED),dp(18),dp(18));
+                row.addView(style.icon(R.drawable.ar_next,MUTED,18));
             } else row.addView(words,style.flex());
-            row.setOnClickListener(v -> choose(group.category.getKey()));
+            row.setOnClickListener(v -> {
+                choose(group.category.getKey());
+                // A keyboard or gamepad continues in the page it just opened.
+                if (!wide && !isInTouchMode()) preferences.post(() -> fragment.getListView().requestFocus());
+            });
             style.add(sections,row);
         }
     }
@@ -329,7 +337,7 @@ public final class ArrowSettingsView extends LinearLayout {
         if (wide != split) {
             wide = split;
             buildSidebar();
-            filter();
+            filter(false);
         }
         scope.setVisibility(MeasureSpec.getSize(height) < dp(290) ? GONE : VISIBLE);
         super.onMeasure(width, height);
@@ -361,7 +369,7 @@ public final class ArrowSettingsView extends LinearLayout {
     private void choose(String key) {
         nav.section = key;
         if (!nav.query.isEmpty()) clearSearch();
-        else { hideKeyboard(); filter(); }
+        else { hideKeyboard(); filter(true); }
     }
 
     private void hideKeyboard() {
@@ -375,7 +383,46 @@ public final class ArrowSettingsView extends LinearLayout {
         hideKeyboard();
     }
 
-    private void filter() {
+    private void focusGroup(String key) {
+        if (key == null || isInTouchMode()) return;
+        View row = sections.findViewWithTag(key);
+        if (row != null) row.requestFocus();
+    }
+
+    /** Call when the list exists. It keeps the page where it was while the window changes shape. */
+    public void keepPlace() {
+        RecyclerView list = fragment.getListView();
+        list.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override public void onScrolled(RecyclerView view, int dx, int dy) {
+                if (dy == 0) return;
+                LinearLayoutManager layout = (LinearLayoutManager) view.getLayoutManager();
+                nav.row = layout.findFirstVisibleItemPosition();
+                View first = layout.findViewByPosition(nav.row);
+                nav.offset = first == null ? 0 : first.getTop() - view.getPaddingTop();
+                // Reading the first page on a wide screen is a choice too. Folding stays on it.
+                if (wide && nav.section == null) nav.section = groups.get(0).category.getKey();
+            }
+        });
+        sidebar.getViewTreeObserver().addOnScrollChangedListener(() -> {
+            if (sidebar.getVisibility() == VISIBLE && sidebar.isLaidOut()) nav.list = sidebar.getScrollY();
+        });
+        int list0 = nav.list;
+        sidebar.post(() -> sidebar.scrollTo(0, list0));
+        restorePlace();
+    }
+
+    private void restorePlace() {
+        RecyclerView list = fragment.getListView();
+        if (list == null) return;
+        int row = nav.row, offset = nav.offset;
+        // The rows of a new page arrive after this pass.
+        list.post(() -> {
+            if (row == nav.row) ((LinearLayoutManager) list.getLayoutManager()).scrollToPositionWithOffset(row, offset);
+        });
+    }
+
+    /** @param fresh another page or search, which starts at its top */
+    private void filter(boolean fresh) {
         String query = nav.query.trim().toLowerCase(Locale.ROOT);
         String selected = nav.section == null && wide ? groups.get(0).category.getKey() : nav.section;
         boolean showList = wide || (selected == null && query.isEmpty());
@@ -387,10 +434,14 @@ public final class ArrowSettingsView extends LinearLayout {
             boolean current = group.category.getKey().equals(selected);
             any |= group.filter(current,query);
             group.button.setSelected(current && query.isEmpty());
-            group.button.setBackground(style.target(group.button.isSelected() ? SELECTED : SURFACE,14));
+            group.button.setBackground(group.button.isSelected() ? style.current(false,CONTROL) : style.target(SURFACE,CONTROL));
         }
         preferences.setVisibility(any ? VISIBLE : GONE);
         empty.setVisibility(!any && !query.isEmpty() ? VISIBLE : GONE);
-        if (fragment.getListView() != null) fragment.getListView().scrollToPosition(0);
+        if (fresh) {
+            nav.row = nav.offset = 0;
+            if (fragment.getListView() != null) fragment.getListView().scrollToPosition(0);
+        }
+        restorePlace();
     }
 }

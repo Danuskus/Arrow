@@ -106,7 +106,7 @@ public final class ArrowLayoutEditor extends ArrowStyle {
         canvas=new ArrowEditorCanvas(a,board,this::refresh);
         FrameLayout.LayoutParams panel=new FrameLayout.LayoutParams(-1,-1);panel.topMargin=dp(58);
         stage.addView(canvas,panel);
-        LinearLayout bar=layout(false);bar.setBackground(shape(0xf9251421,15));bar.setPadding(dp(3),dp(2),dp(4),dp(2));
+        LinearLayout bar=layout(false);bar.setBackground(shape(0xf9251421,PANEL));bar.setPadding(dp(3),dp(2),dp(4),dp(2));
         Button grip=button("⠿",()->bar.setY(0));grip.setTextSize(20);grip.setContentDescription("Drag editor tools. Tap to return to the top.");
         movable(grip,bar,stage);
         bar.addView(grip);
@@ -138,7 +138,7 @@ public final class ArrowLayoutEditor extends ArrowStyle {
         stage.addView(bar,new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.CENTER_HORIZONTAL));
         held=text("",14,TEXT);
         held.setTag("held");
-        held.setBackground(shape(SURFACE,15));held.setGravity(Gravity.CENTER);
+        held.setBackground(shape(SURFACE,PANEL));held.setGravity(Gravity.CENTER);
         held.setPadding(dp(14),dp(8),dp(14),dp(8));
         held.setVisibility(View.GONE);
         held.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -257,9 +257,9 @@ public final class ArrowLayoutEditor extends ArrowStyle {
         if(trying!=null){toggleTry();return;}
         if(!board.dirty()){dialog.cancel();return;}
         if(pop!=null && pop.isShowing())return;
-        pop=new AlertDialog.Builder(a).setMessage(R.string.ar_discard_layout)
+        pop=ArrowConfirm.danger(new AlertDialog.Builder(a).setMessage(R.string.ar_discard_layout)
                 .setNegativeButton(R.string.ar_keep_editing,null)
-                .setPositiveButton(R.string.ar_discard,(d,i)->dialog.cancel()).show();
+                .setPositiveButton(R.string.ar_discard,(d,i)->dialog.cancel()).show());
     }
     private void save(){
         // Nothing changed, so there is nothing to write.
@@ -344,7 +344,6 @@ public final class ArrowLayoutEditor extends ArrowStyle {
                 .setPositiveButton(R.string.ar_style_all_yes,(d,i)->{board.restyle(look);refresh();})
                 .setNegativeButton(android.R.string.cancel,null).show();
     }
-    private void enabled(Button b,boolean value){b.setEnabled(value);b.setAlpha(value?1f:.45f);}
     private void refresh(){
         moveIfWaiting();
         for(int i=0;i<modes.length;i++)style(modes[i],board.mode.ordinal()==i);
@@ -442,7 +441,10 @@ public final class ArrowLayoutEditor extends ArrowStyle {
     }
     private void profiles(){
         Runnable go=()->{jump=true;dialog.dismiss();};
-        if(board.dirty())confirm("Discard unsaved layout changes and switch profiles?","Discard",go);else go.run();
+        if(board.dirty()){
+            confirm("Discard unsaved layout changes and switch profiles?","Discard",go);
+            ArrowConfirm.danger(pop);
+        }else go.run();
     }
     private void fitPads(){
         int count=0;
@@ -567,7 +569,7 @@ public final class ArrowLayoutEditor extends ArrowStyle {
                 }
             });
         }
-        TextView problem=text("",13,0xffff858f);body.addView(problem);
+        TextView problem=text("",13,DANGER);body.addView(problem);
         AlertDialog d=new AlertDialog.Builder(a).setTitle(it.label()+"  ·  Properties").setView(scroll(body))
                 .setPositiveButton("Apply",null).setNegativeButton("Cancel",null).create();
         pop=d;d.show();

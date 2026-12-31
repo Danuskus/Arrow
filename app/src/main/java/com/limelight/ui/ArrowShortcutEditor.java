@@ -45,19 +45,20 @@ public final class ArrowShortcutEditor {
         if(index>=0) {label.setText(items.get(index).label);chord.setText(items.get(index).chord);}
         content.addView(label);content.addView(chord);
         final int[] symbol={index<0?0:items.get(index).symbol};
-        TextView symbolTitle=new TextView(context); symbolTitle.setText(R.string.ar_symbol);content.addView(symbolTitle);
+        content.addView(new ArrowStyle(context).section(context.getString(R.string.ar_symbol)));
         android.widget.HorizontalScrollView symbols=new android.widget.HorizontalScrollView(context);
         LinearLayout row=new LinearLayout(context);symbols.addView(row);content.addView(symbols);
+        ArrowStyle look=new ArrowStyle(context);
         ArrowToolbarOrder style=new ArrowToolbarOrder(context,settings,changed,null);
         for(int i=0;i<=ArrowActions.SYMBOLS.length;i++){
             final int n=i;
             android.widget.ImageButton b=style.icon(i==0?R.drawable.arrow_settings:ArrowActions.SYMBOLS[i-1],
                     i==0?context.getString(R.string.ar_auto):context.getString(R.string.ar_symbol)+" "+i);
-            b.setBackgroundColor(symbol[0]==n?0xff65305a:0);
+            b.setBackground(look.target(symbol[0]==n?ArrowStyle.SELECTED:0,ArrowStyle.CONTROL));
             b.setSelected(symbol[0]==n);
             b.setOnClickListener(v->{
-                row.getChildAt(symbol[0]).setBackgroundColor(0);row.getChildAt(symbol[0]).setSelected(false);
-                symbol[0]=n;v.setSelected(true);v.setBackgroundColor(0xff65305a);
+                row.getChildAt(symbol[0]).setBackground(look.target(0,ArrowStyle.CONTROL));row.getChildAt(symbol[0]).setSelected(false);
+                symbol[0]=n;v.setSelected(true);v.setBackground(look.target(ArrowStyle.SELECTED,ArrowStyle.CONTROL));
             });
             row.addView(b);
         }
@@ -66,7 +67,7 @@ public final class ArrowShortcutEditor {
         pin.setChecked(index>=0 && settings.visible(ArrowToolbarSettings.slot(index)));
         content.addView(pin);
         TextView help=new TextView(context);help.setText(R.string.ar_chord_help);content.addView(help);
-        Button presets=new Button(context);presets.setText(R.string.ar_examples);content.addView(presets);
+        Button presets=look.button(context.getString(R.string.ar_examples),()->{});look.add(content,presets);
         String[] examples={"Esc","Alt+Tab","Ctrl+C","Ctrl+V","Ctrl+Shift+Esc","Win+D","Shift+Tab","F11"};
         presets.setOnClickListener(v->new AlertDialog.Builder(context).setTitle("Shortcut examples")
             .setItems(examples,(d,which)->{chord.setText(examples[which]);if(label.getText().toString().trim().isEmpty()) label.setText(examples[which]);}).show());
@@ -86,6 +87,8 @@ public final class ArrowShortcutEditor {
                 settings.setVisible(ArrowToolbarSettings.slot(index<0?items.size()-1:index),pin.isChecked());
                 changed.run();dialog.dismiss();
             } catch(IllegalArgumentException e) {chord.setError(e.getMessage());}
-        }));dialog.show();return dialog;
+        }));dialog.show();
+        if(index>=0)dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setTextColor(ArrowStyle.DANGER);
+        return dialog;
     }
 }

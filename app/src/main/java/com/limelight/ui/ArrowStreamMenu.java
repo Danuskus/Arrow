@@ -2,12 +2,9 @@ package com.limelight.ui;
 
 import android.app.Activity;
 import android.app.Dialog;
-import android.content.res.ColorStateList;
 import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
-import android.graphics.drawable.StateListDrawable;
 import android.text.TextUtils;
 import android.view.*;
 import android.widget.*;
@@ -85,7 +82,7 @@ public final class ArrowStreamMenu extends ArrowStyle {
 
         LinearLayout header=layout(false);
         header.setTag("profiles");
-        header.addView(image(new ArrowProfiles(a).activeIcon(),ACCENT,22));
+        header.addView(icon(new ArrowProfiles(a).activeIcon(),ACCENT,22));
         profile=label("",16,TEXT);
         header.addView(profile,flex());
         header.setContentDescription(a.getString(R.string.ar_switch_profile));
@@ -100,7 +97,7 @@ public final class ArrowStreamMenu extends ArrowStyle {
         top.addView(iconButton(R.drawable.ar_close,R.string.ar_close,"close",this::dismiss));
         panel.addView(top,-1,dp(44));
         tabs=layout(false);
-        panel.addView(tabs,-1,dp(44));
+        panel.addView(tabs,-1,dp(52));
 
         scroll=new ScrollView(a);
         scroll.setVerticalFadingEdgeEnabled(false);
@@ -110,9 +107,12 @@ public final class ArrowStreamMenu extends ArrowStyle {
         scroll.addView(content);
         panel.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         footer=layout(false);
-        footer.addView(action(R.drawable.ar_play,R.string.ar_resume,"resume",ACCENT,this::dismiss),cell());
+        footer.addView(action(R.drawable.ar_play,R.string.ar_resume,"resume",INK,this::dismiss),cell());
         footer.addView(action(R.drawable.ar_disconnect,R.string.ar_disconnect,"disconnect",TEXT,()->host.perform("disconnect")),cell());
-        footer.addView(action(R.drawable.ar_quit,R.string.ar_quit,"quit",DANGER,()->host.perform("quit")),cell());
+        LinearLayout.LayoutParams last=cell();
+        // A little apart, because only this one closes the app on the PC.
+        last.setMarginStart(dp(8));
+        footer.addView(action(R.drawable.ar_quit,R.string.ar_quit,"quit",DANGER,()->host.perform("quit")),last);
         panel.addView(footer,-1,dp(48));
         dialog.setContentView(root);
         dialog.setOnKeyListener((d,k,event)->key(k,event));
@@ -214,7 +214,7 @@ public final class ArrowStreamMenu extends ArrowStyle {
         if(!(root.getBackground() instanceof ColorDrawable) || ((ColorDrawable)root.getBackground()).getColor()!=surrounding)
             root.setBackgroundColor(surrounding);
         boolean nextWide=width>=dp(610);
-        boolean nextSmall=width<dp(294) || (!nextWide && a.getResources().getConfiguration().fontScale>1.3f);
+        boolean nextSmall=!nextWide && !tabNamesFit(width);
         // Session actions have different consequences. Keep the words visible even
         // when the icon and label no longer fit side by side.
         int available=Math.max(1,(width-dp(20))/3-dp(7));
@@ -241,28 +241,24 @@ public final class ArrowStreamMenu extends ArrowStyle {
             wide=nextWide;small=nextSmall;update();
         }
     }
+    private boolean tabNamesFit(int width){
+        TextView name=label("",11,TEXT);
+        float room=(width-dp(20))/4f-dp(6);
+        for(int title:TITLES)if(name.getPaint().measureText(a.getString(title))+dp(10)>room)return false;
+        return true;
+    }
     private TextView label(String value,int size,int color){
         TextView t=text(value,size,color);t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.END);
         t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;
     }
-    private ImageView image(int res,int color,int size){
-        ImageView v=new ImageView(a);v.setImageResource(res);v.setColorFilter(color);
-        v.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        v.setLayoutParams(new LinearLayout.LayoutParams(dp(size),dp(size)));return v;
-    }
     private void clickable(View v,int background,Runnable run){
-        StateListDrawable d=new StateListDrawable();
-        GradientDrawable focus=shape(SELECTED,10);
-        focus.setStroke(dp(2),ACCENT);
-        d.addState(new int[]{android.R.attr.state_focused},focus);
-        d.addState(new int[]{android.R.attr.state_pressed},shape(0xff7e3964,10));
-        d.addState(new int[]{},shape(background,10));v.setBackground(d);
+        v.setBackground(target(background,CONTROL));
         v.setFocusable(true);
         v.setOnClickListener(x->run.run());
     }
     private View iconButton(int icon,int title,String id,Runnable action){
-        ImageView v=image(icon,TEXT,44);
+        ImageView v=icon(icon,TEXT,44);
         v.setTag(id);v.setPadding(dp(11),dp(11),dp(11),dp(11));
         v.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         v.setContentDescription(a.getString(title));
@@ -273,13 +269,16 @@ public final class ArrowStreamMenu extends ArrowStyle {
     }
     private LinearLayout action(int icon,int name,String id,int color,Runnable action){
         LinearLayout b=layout(false);b.setTag(id);b.setGravity(Gravity.CENTER);
-        b.addView(image(icon,color,17));
+        b.addView(icon(icon,color,17));
         TextView title=label(a.getString(name),12,color);
         title.setPadding(dp(4),0,0,0);
         b.addView(title);
-        b.setContentDescription(a.getString(name));
+        // The two ways out sound alike. Say what happens to the PC.
+        int effect=id.equals("disconnect")?R.string.ar_disconnect_effect:id.equals("quit")?R.string.ar_quit_effect:0;
+        b.setContentDescription(a.getString(name)+(effect==0?"":". "+a.getString(effect)));
         if(android.os.Build.VERSION.SDK_INT>=26)b.setTooltipText(b.getContentDescription());
-        clickable(b,id.equals("resume")?0xff65305a:TILE,action);
+        clickable(b,id.equals("resume")?ACCENT:TILE,action);
+        if(id.equals("quit"))b.setBackground(danger(CONTROL));
         return b;
     }
     private void navigation(){
@@ -295,7 +294,7 @@ public final class ArrowStreamMenu extends ArrowStyle {
             LinearLayout b=layout(!wide);b.setGravity(Gravity.CENTER);
             b.setContentDescription(a.getString(TITLES[i]));
             b.setTag("tab."+PAGES[i]);b.setSelected(active);
-            b.addView(image(ICONS[i],tint,wide||small?20:17));
+            b.addView(icon(ICONS[i],tint,wide||small?20:17));
             if(!small){
                 TextView title=label(a.getString(TITLES[i]),wide?14:11,tint);
                 if(!wide){
@@ -305,8 +304,12 @@ public final class ArrowStreamMenu extends ArrowStyle {
                 b.addView(title);
             }
             if(android.os.Build.VERSION.SDK_INT>=26)b.setTooltipText(a.getString(TITLES[i]));
-            clickable(b,active?SELECTED:SURFACE,()->choose(n));
-            tabs.addView(b,cell());
+            clickable(b,SURFACE,()->choose(n));
+            if(active)b.setBackground(current(true,CONTROL));
+            LinearLayout.LayoutParams place=cell();place.height=dp(50);
+            // The bar of the open tab has the space below the name.
+            b.setPadding(0,0,0,dp(5));
+            tabs.addView(b,place);
         }
     }
     private void refresh(boolean resetScroll){
@@ -325,6 +328,7 @@ public final class ArrowStreamMenu extends ArrowStyle {
             if(item.icon==0){
                 line=null;column=0;
                 TextView heading=text(item.label,12,MUTED);
+                androidx.core.view.ViewCompat.setAccessibilityHeading(heading,true);
                 content.addView(heading);
                 continue;
             }
@@ -356,11 +360,11 @@ public final class ArrowStreamMenu extends ArrowStyle {
     private View row(Row item){
         boolean enabled=item.blocked.isEmpty();
         LinearLayout container=layout(false);
-        container.setBackground(shape(SURFACE,10));
+        container.setBackground(shape(SURFACE,CONTROL));
         LinearLayout main=layout(false);
         main.setTag("row."+item.id);main.setPadding(dp(11),dp(4),dp(2),dp(4));
         main.setMinimumHeight(dp(52));
-        main.addView(image(item.icon,item.selected||Boolean.TRUE.equals(item.checked)?ACCENT:FAINT,20));
+        main.addView(icon(item.icon,item.selected||Boolean.TRUE.equals(item.checked)?ACCENT:FAINT,20));
         LinearLayout texts=layout(true);texts.setPadding(dp(4),0,0,0);
         TextView title=text(item.label,14,TEXT);title.setPadding(dp(5),dp(2),0,dp(2));
         title.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
@@ -379,18 +383,18 @@ public final class ArrowStreamMenu extends ArrowStyle {
             Switch toggle=new Switch(a);
             toggle.setTag("switch."+item.id);
             toggle.setChecked(item.checked);
-            if (android.os.Build.VERSION.SDK_INT>=23) {
-                toggle.setThumbTintList(ColorStateList.valueOf(item.checked?ACCENT:MUTED));
-                toggle.setTrackTintList(ColorStateList.valueOf(item.checked?0xff92446d:0xff70586c));
-            }
+            tint(toggle,item.checked);
+            if(!enabled)toggle.setAlpha(FADED);
             toggle.setEnabled(enabled);toggle.setFocusable(false);
             toggle.setContentDescription(item.label);
             toggle.setOnCheckedChangeListener((v,on)->{if(on!=item.checked)use.run();});
             main.addView(toggle);
-        }else if(item.selected||item.child)main.addView(image(item.selected?R.drawable.ar_check:R.drawable.ar_next,item.selected?ACCENT:MUTED,20));
+        }else if(item.selected||item.child)main.addView(icon(item.selected?R.drawable.ar_check:R.drawable.ar_next,item.selected?ACCENT:MUTED,20));
         clickable(main,Color.TRANSPARENT,use);
         main.setContentDescription(item.label+(help.isEmpty()?"":", "+help)+(item.checked==null?"":", "+a.getString(item.checked?R.string.ar_on:R.string.ar_off)));
-        main.setEnabled(enabled);main.setAlpha(enabled?1f:.53f);
+        main.setEnabled(enabled);
+        // The reason stays readable. Only what can't be used fades.
+        if(!enabled){main.getChildAt(0).setAlpha(FADED);title.setAlpha(.7f);}
         container.addView(main,flex());
         if(item.edit!=null){
             View pencil=iconButton(R.drawable.ar_edit,R.string.ar_edit_shortcut,"edit."+item.id,item.edit);

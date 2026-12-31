@@ -11,6 +11,16 @@ import static org.junit.Assert.assertTrue;
 public final class ArrowTestRender {
     private ArrowTestRender() {}
 
+    /** Three profiles. The second is in use and the first one is the startup profile. */
+    public static void sampleProfiles(android.content.Context context) {
+        ArrowProfiles store=new ArrowProfiles(context);
+        if (store.ids().size()>1) return;
+        String first=store.ids().get(0),desk=store.create("Desk",4,false);
+        store.create("Racing with a long name",7,true);
+        store.setStartup(first);
+        store.activate(desk);
+    }
+
     public static void render(View v, int w, int h, String name) throws Exception {
         for (int i=0;i<3;i++) {
             Shadows.shadowOf(Looper.getMainLooper()).idle();

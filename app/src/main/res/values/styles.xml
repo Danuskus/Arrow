@@ -25,6 +25,7 @@
         <item name="android:textColorHint">@color/ar_muted</item>
         <item name="android:colorBackground">@color/ar_background</item>
         <item name="android:colorPrimary">@color/ar_plum</item>
+        <item name="switchStyle">@style/ArrowSwitch</item>
         <item name="alertDialogTheme">@style/ArrowCompatAlert</item>
         <item name="android:alertDialogTheme">@style/ArrowAlert</item>
         <item name="colorControlNormal">@color/ar_text</item>
@@ -46,6 +47,12 @@
     </style>
 
     <style name="SettingsTheme" parent="AppTheme" />
+
+    <style name="ArrowSwitch" parent="Widget.AppCompat.CompoundButton.Switch">
+        <item name="thumbTint">@color/ar_switch_thumb</item>
+        <item name="trackTint">@color/ar_switch_track</item>
+        <item name="trackTintMode">src_in</item>
+    </style>
 
     <style name="ArrowEditorTheme" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:colorControlNormal">@color/ar_text</item>
@@ -88,6 +95,7 @@
         <item name="android:textColorHint">@color/ar_muted</item>
         <item name="android:colorBackground">@color/ar_background</item>
         <item name="android:colorPrimary">@color/ar_plum</item>
+        <item name="switchStyle">@style/ArrowSwitch</item>
         <item name="alertDialogTheme">@style/ArrowCompatAlert</item>
         <item name="android:alertDialogTheme">@style/ArrowAlert</item>
         <item name="colorControlNormal">@color/ar_text</item>

@@ -29,6 +29,7 @@ import com.limelight.LimeLog;
 import com.limelight.R;
 import com.limelight.nvstream.http.ComputerDetails;
 import com.limelight.preferences.PreferenceConfiguration;
+import com.limelight.ui.ArrowConfirm;
 
 import java.util.Locale;
 
@@ -125,13 +126,14 @@ public class UiHelper {
     public static void applyStatusBarPadding(View view) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             // This applies the padding that we omitted in notifyNewRootView() on Q
+            final int own = view.getPaddingBottom();
             view.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
                 @Override
                 public WindowInsets onApplyWindowInsets(View view, WindowInsets windowInsets) {
                     view.setPadding(view.getPaddingLeft(),
                             view.getPaddingTop(),
                             view.getPaddingRight(),
-                            windowInsets.getTappableElementInsets().bottom);
+                            own + windowInsets.getTappableElementInsets().bottom);
                     return windowInsets;
                 }
             });
@@ -234,7 +236,7 @@ public class UiHelper {
         }
     }
 
-    public static <T> void displayConfirmationDialog(Activity parent, String title, String message, String btnYesText, String btnNoText, final Runnable onYes, final Runnable onNo) {
+    public static <T> AlertDialog displayConfirmationDialog(Activity parent, String title, String message, String btnYesText, String btnNoText, final Runnable onYes, final Runnable onNo) {
         DialogInterface.OnClickListener dialogClickListener = (dialog, which) -> {
             switch (which){
                 case DialogInterface.BUTTON_POSITIVE:
@@ -265,6 +267,7 @@ public class UiHelper {
         AlertDialog dialog = builder.create();
         dialog.show();
         ((TextView)dialog.findViewById(android.R.id.message)).setMovementMethod(LinkMovementMethod.getInstance());
+        return dialog;
     }
 
     public static void displayVdisplayConfirmationDialog(Activity parent, ComputerDetails computer, final Runnable onYes, final Runnable onNo) {
@@ -283,27 +286,27 @@ public class UiHelper {
     }
 
     public static void displayQuitConfirmationDialog(Activity parent, final Runnable onYes, final Runnable onNo) {
-        displayConfirmationDialog(
+        ArrowConfirm.danger(displayConfirmationDialog(
                 parent,
-                null,
+                parent.getResources().getString(R.string.game_dialog_title_quit_confirm),
                 parent.getResources().getString(R.string.applist_quit_confirmation),
-                parent.getResources().getString(R.string.yes),
-                parent.getResources().getString(R.string.no),
+                parent.getResources().getString(R.string.ar_quit),
+                parent.getResources().getString(R.string.cancel),
                 onYes,
                 onNo
-        );
+        ));
     }
 
     public static void displayDeletePcConfirmationDialog(Activity parent, ComputerDetails computer, final Runnable onYes, final Runnable onNo) {
-        displayConfirmationDialog(
+        ArrowConfirm.danger(displayConfirmationDialog(
                 parent,
                 computer.name,
                 parent.getResources().getString(R.string.delete_pc_msg),
-                parent.getResources().getString(R.string.yes),
-                parent.getResources().getString(R.string.no),
+                parent.getResources().getString(R.string.pcview_menu_delete_pc),
+                parent.getResources().getString(R.string.cancel),
                 onYes,
                 onNo
-        );
+        ));
     }
 
     public static float dpToPx(Context context, float dp) {

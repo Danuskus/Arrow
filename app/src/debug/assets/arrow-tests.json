@@ -1,30 +1,31 @@
 {
-  "version": "1.1.0-a4",
-  "build": 27,
-  "label": "A4",
-  "title": "Advanced controls",
-  "summary": "You can now color and fade your buttons, copy a custom button and style a whole profile at once. The editor always says which profile and layout you are changing.",
-  "time": "About 15 minutes. Checks 01–05 need no PC. The last group is optional.",
+  "version": "1.1.0-a5",
+  "build": 28,
+  "label": "A5",
+  "title": "One look everywhere",
+  "summary": "Every screen now shares the same buttons, colors and markings. Your PC list says what each PC is doing and what a tap does. Nothing about your profiles, pairing or controls should change.",
+  "time": "About 15 minutes. Checks 01–05 need no stream. The last group is optional.",
   "groups": [
-    {"name": "Without a PC", "checks": [
-      {"id":"01","title":"Keep your current setup","screen":"N/A","steps":["Install the signed A4 tester over Arrow. Stop if Android asks to uninstall.","Open Settings → About, then Profiles → Control profiles."],"expect":"Arrow shows 1.1.0-a4. Your PC is still paired and every profile is there. Your buttons look the same as before."},
-      {"id":"02","title":"Style one button, then several","screen":"Both","steps":["In Control profiles, tap Edit gamepad layout. Tap a button, then Style. Pick a color and drag the opacity.","Tap Select, choose three buttons and pick another color."],"expect":"The preview changes while you drag. The small samples show the button at rest and held. Buttons with different opacity keep it when you only change the color."},
-      {"id":"03","title":"Undo, Try and Discard","screen":"Unfolded","steps":["Tap Undo once after dragging the opacity. Tap Default style on a colored button.","Fade a button to 10%, tap Try and hold it. Tap Done, press Back and choose Discard."],"expect":"One Undo takes back the whole drag. The faded button is easy to see while you hold it. After Discard, everything is as it was."},
-      {"id":"04","title":"Copy a custom button","screen":"Both","steps":["Tap + to add a button and give it a color. Select it and tap Duplicate.","Move the copy and change its color or input."],"expect":"The copy appears in a free spot, already selected, with the same input and look. Changing it leaves the original alone."},
-      {"id":"05","title":"Style a whole profile","screen":"Unfolded","steps":["Select a colored button. Tap Style, then Whole profile. Read the list, then tap Cancel.","Open it again and tap Style all, then Undo. Do it once more and save."],"expect":"The list names Classic, Xbox handheld and Cover. Cancel and Undo change nothing. After saving, all of them have the look, and no button has moved."}
+    {"name": "Before streaming", "checks": [
+      {"id":"01","title":"Keep your current setup","screen":"N/A","steps":["Install the signed A5 tester over Arrow. Stop if Android asks to uninstall.","Open Settings → About, then Profiles → Control profiles."],"expect":"Arrow shows 1.1.0-a5. Your PC is still paired, and every profile, color and startup star is where you left it."},
+      {"id":"02","title":"Read the PC list","screen":"Both","steps":["Look at your PC with it on, then off or asleep. Tap the three dots on its card.","Look at the same list folded and unfolded."],"expect":"The card says Online or Offline in words. Its button says Open, Pair or Options. The dots open the same menu as holding the card, and long names fit."},
+      {"id":"03","title":"Find Local network only","screen":"Folded","steps":["Tap Local network only above your PCs. Go back twice."],"expect":"It opens Settings at Connection and changes nothing by itself. Back shows the settings groups, then your PCs."},
+      {"id":"04","title":"Fold while reading settings","screen":"Both","steps":["Unfold the phone and open Settings. Scroll halfway down Video, then fold.","Unfold again. Search for mouse and fold once more."],"expect":"You stay on the same page near the same setting. The search and its results stay too."},
+      {"id":"05","title":"Profiles and the editor","screen":"Both","steps":["In Control profiles, find the profile in use and the starred one. Tap Edit on a third one, then Cancel.","Tap Edit gamepad layout. Move a button, tap Try, then Done. Press Back and choose Discard."],"expect":"In use and the star are easy to tell apart, and Edit names the right profile. Try, Cancel and Save work as before."}
     ]},
     {"name": "During a stream", "checks": [
-      {"id":"06","title":"Looks and copies in play","screen":"Both","steps":["Start a stream with the profile you styled. Compare it with the editor.","Give two copies the same input. Hold both, let go of one, then the other. Use a game or a controller test page."],"expect":"Play looks like Try. The input stays held until you let go of the second button, and it is pressed only once."},
-      {"id":"07","title":"Which profile am I editing?","screen":"Unfolded","steps":["Switch to a profile that isn’t starred. Open the gamepad editor and read the top line.","Save a change, then look at the star in the profile list."],"expect":"The editor names the profile and layout you are changing, and says which profile streams start with. The star hasn’t moved."},
-      {"id":"08","title":"Picture and keyboard still work","screen":"Both","steps":["Move the picture in the editor and save. Tap near its corners and in the black space.","Click a text field near the bottom, type with the phone keyboard and close it."],"expect":"Taps land under your finger and the black space does nothing. The screen moves for the keyboard and comes back."}
+      {"id":"06","title":"Menu and toolbar","screen":"Both","steps":["Start a stream. Open the menu and visit all four tabs, then use the floating toolbar.","Turn the gamepad on and off from the toolbar."],"expect":"The open tab and the active toolbar button have a small bar under them. The toolbar doesn’t cover more of the picture than before."},
+      {"id":"07","title":"Disconnect or Quit session","screen":"Unfolded","steps":["Open the menu and look at the bottom row. Tap Quit session, then Cancel.","Tap Disconnect, then open the same app again."],"expect":"Quit session is outlined and asks first. Cancel keeps the stream. After Disconnect the app is still running on the PC."},
+      {"id":"08","title":"Controls, picture and keyboard still work","screen":"Both","steps":["Play for a minute with your own buttons. Hold two at once.","Tap near the picture’s corners. Type in a text field near the bottom and close the keyboard."],"expect":"Everything answers as it did in A4."}
     ]},
-    {"name": "This form", "checks": [
-      {"id":"09","title":"Copy, change, copy again","screen":"N/A","steps":["Tap Copy Arrow A4 results and paste into an empty note.","Type the word banana in this check’s note. Copy again and paste below the first one.","If banana is in the second paste, mark this Pass. Then copy once more and send that report."],"expect":"One tap copies each time, and the second paste has your change."}
+    {"name": "Your opinion", "checks": [
+      {"id":"09","title":"Crowded or hard to read?","screen":"Both","steps":["Think back over the screens you just used. Type the name of any that felt crowded or hard to read, and what bothered you.","Mark this Issue if you named one, or Pass if none did."],"expect":"You can read everything at a glance, folded and unfolded."},
+      {"id":"10","title":"Copy, change, copy again","screen":"N/A","steps":["Tap Copy Arrow A5 results and paste into an empty note.","Type the word banana in this check’s note. Copy again and paste below the first one.","If banana is in the second paste, mark this Pass. Then copy once more and send that report."],"expect":"One tap copies each time, and the second paste has your change."}
     ]},
-    {"name": "Extra hardware", "checks": [
-      {"id":"10","title":"Cover pads","screen":"Unfolded","optional":true,"steps":["Open Edit cover. Style one pad, save and use the cover controls.","Set one pad to Toggle and tap it."],"expect":"The cover shows your color. The latched pad has an outline and a dot until you tap it again."},
-      {"id":"11","title":"Fold while styling","screen":"Both","optional":true,"steps":["Style a button and don’t save. Fold the phone, then unfold it.","Tap Undo, then Redo."],"expect":"The color survives folding, and Undo still works."},
-      {"id":"12","title":"Controller or mouse","screen":"Unfolded","optional":true,"steps":["Use a connected controller or mouse together with your styled buttons."],"expect":"Everything works as before."}
+    {"name": "Extras", "checks": [
+      {"id":"11","title":"Large text","screen":"Folded","optional":true,"steps":["Set Android’s font size to its largest. Open the PC list, Settings and the stream menu. Set it back."],"expect":"Words aren’t cut off, and every button can be reached. Tab names in the stream menu stay readable."},
+      {"id":"12","title":"Keyboard or controller","screen":"Unfolded","optional":true,"steps":["With a keyboard or controller, move through the PC list, Settings and the stream menu.","On a PC card, press the keyboard’s menu key or the controller’s X."],"expect":"A pink outline always shows where you are. The PC’s options open."},
+      {"id":"13","title":"TalkBack","screen":"Both","optional":true,"steps":["Turn on TalkBack. Swipe over a PC card, the menu’s bottom row and the opacity slider in the editor’s Style."],"expect":"Each one says its name and state. The slider speaks the real opacity."}
     ]}
   ]
 }
