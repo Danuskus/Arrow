@@ -63,6 +63,11 @@ final class ArrowBoard {
         }
         private ArrowCoverLayout.Pad stored;
         private RectF storedBox;
+        // A reset starts on the same reference panel as New profile. Saving scaled
+        // phone coordinates here would shrink controls again on the next fold.
+        private String resetPlace;
+        private RectF resetBox;
+        boolean atResetPlace(){return resetPlace!=null && box.equals(resetBox);}
         void keep(ArrowCoverLayout.Pad p){stored=p;storedBox=new RectF(box);}
         boolean fixed(){return custom && (round || square);}
         int opacity=100;
@@ -76,6 +81,7 @@ final class ArrowBoard {
             to.visible=visible;to.round=round;to.lock=lock;to.opacity=opacity;to.color=color;
             to.key=key;to.shortcut=shortcut;
             to.square=square;to.custom=custom;to.symbol=symbol;to.behavior=behavior;to.caption=caption;to.nudged=nudged;to.stored=stored;to.storedBox=storedBox;
+            to.resetPlace=resetPlace;to.resetBox=resetBox;
             return to;
         }
     }
@@ -202,7 +208,8 @@ final class ArrowBoard {
             FrameLayout panel=new FrameLayout(context);
             panel.layout(0,0,Math.round(w*density),Math.round(h*density));
             VirtualController pad=new VirtualController(null,panel,context);
-            pad.refreshLayout(!defaults);
+            if(defaults && !xbox)pad.preview(ArrowStart.draft(false,panel.getWidth(),panel.getHeight()),()->{});
+            else pad.refreshLayout(!defaults);
             SharedPreferences saved=profiles.front(profile,xbox);
             ArrowStyles styles=defaults?new ArrowStyles():ArrowStyles.load(saved);
             if(!defaults)out.pictures=ArrowPicture.loadAll(saved);
@@ -211,12 +218,15 @@ final class ArrowBoard {
                 out.pictures.putAll(state.pictures);
                 if(screen!=null)out.pictures.remove(screen.key);
             }
+            java.util.Map<String,JSONObject> resetPlaces=defaults && !xbox?ArrowStart.overlay():java.util.Collections.emptyMap();
             for(VirtualControllerElement v:pad.getElements()){
                 FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)v.getLayoutParams();
                 int id=v.controlId();
                 RectF rect=ArrowSnap.fit((p.leftMargin+p.width/2f)/density,(p.topMargin+p.height/2f)/density,
                         p.width/density,p.height/density,w,h);
                 Item item=new Item(id,rect,id<LABELS.length?LABELS[id]:"Touch");
+                JSONObject reset=resetPlaces.get(""+id);
+                if(reset!=null){item.resetPlace=reset.toString();item.resetBox=new RectF(rect);}
                 item.nudged=Math.abs(rect.left-p.leftMargin/density)>.51f || Math.abs(rect.top-p.topMargin/density)>.51f
                         || Math.abs(rect.width()-p.width/density)>.51f || Math.abs(rect.height()-p.height/density)>.51f;
                 item.visible=v.enabled;item.opacity=v.opacity();item.color=styles.color(id);
@@ -286,15 +296,16 @@ final class ArrowBoard {
                 // this screen would shrink it again on the other one.
                 Item old=original(i.id);
                 JSONObject kept=old==null?null:stored(saved,i.id);
+                boolean reset=i.atResetPlace();
                 // The same goes for one that was never saved. It keeps the default for each screen.
-                if(old!=null && i.same(old) && (kept!=null || !saved.contains(""+i.id) && !old.nudged))continue;
+                if(!reset && old!=null && i.same(old) && (kept!=null || !saved.contains(""+i.id) && !old.nudged))continue;
                 // A new look alone doesn't give it a place either.
-                if(old!=null && i.sameUse(old) && !saved.contains(""+i.id) && !old.nudged){
+                if(!reset && old!=null && i.sameUse(old) && !saved.contains(""+i.id) && !old.nudged){
                     styles.put(i.id,i.color,i.opacity);
                     continue;
                 }
                 styles.put(i.id,i.color,100);
-                JSONObject o=kept!=null && i.sameBox(old)?kept:place(i);
+                JSONObject o=reset?new JSONObject(i.resetPlace):kept!=null && i.sameBox(old)?kept:place(i);
                 o.put("ENABLED",i.visible).put("OPACITY",i.opacity).put("LOCK",i.lock);
                 e.putString(""+i.id,o.toString());
             }
@@ -409,15 +420,17 @@ final class ArrowBoard {
             Item i=to.items.get(n);
             if(i.custom){ArrowCoverLayout.Pad p=i.pad(from.w,from.h);i.box=p.box(to.w,to.h,false);i.keep(p);continue;}
             // An untouched control lands where play puts the saved one.
-            if(n<saved.items.size() && i.sameBox(saved.items.get(n))){i.box=new RectF(fresh.items.get(n).box);continue;}
+            if(!i.atResetPlace() && n<saved.items.size() && i.sameBox(saved.items.get(n))){i.box=new RectF(fresh.items.get(n).box);continue;}
             RectF b=i.box;float d=from.density;
             try {
-                JSONObject o=new JSONObject().put("LEFT",Math.round(b.left*d)).put("TOP",Math.round(b.top*d))
+                boolean reset=i.atResetPlace();
+                JSONObject o=reset?new JSONObject(i.resetPlace):new JSONObject().put("LEFT",Math.round(b.left*d)).put("TOP",Math.round(b.top*d))
                         .put("WIDTH",Math.max(1,Math.round(b.width()*d))).put("HEIGHT",Math.max(1,Math.round(b.height()*d)))
                         .put("PANEL_W",Math.round(from.w*d)).put("PANEL_H",Math.round(from.h*d));
                 VirtualControllerConfigurationLoader.fit(o,width,height,xbox);
                 i.box=ArrowSnap.fit((o.getInt("LEFT")+o.getInt("WIDTH")/2f)/to.density,(o.getInt("TOP")+o.getInt("HEIGHT")/2f)/to.density,
                         o.getInt("WIDTH")/to.density,o.getInt("HEIGHT")/to.density,to.w,to.h);
+                if(reset)i.resetBox=new RectF(i.box);
             } catch(JSONException impossible) {throw new IllegalStateException(impossible);}
         }
         return to;

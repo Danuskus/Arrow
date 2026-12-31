@@ -32,9 +32,18 @@ A fixture imitates two profiles saved by Build 28. Each has different Classic an
 
 On six screens, for all four choices and both bases of Custom, the preview's controls have exactly the places play gives them, and the video differs by at most a pixel. In Fullscreen, Handheld and Desktop's gamepad, each control is on the screen and touches no other. The pictures come from Android's own drawing code without a phone. The gray area stands for the video.
 
-### Checks
+### Independent review
 
-Android 15's test runtime isn't available in this environment, so the suites ran on Android 13 in a separate copy, with SDK 36, Build Tools 35.0.0 and NDK 27.0.12077973 for the builds.
+Reviewed `e1baed2f08f97aca59a1a77353cfe8a1698f6a75`. Both Classic reset paths still restored the overlapping legacy positions. Confirming a reset in settings now uses the new Fullscreen positions. Editor Reset uses the same reference panel, remains a draft and supports Undo. Opening or upgrading a profile leaves its layout alone. The regression test compares both resets against a new profile and checks the folded layout after saving unfolded.
+
+- The corrected arm64 build passed 356/356 debug and 346/346 release tests using the committed Android 13 and 15 configurations, including controller lights. Nothing skipped. Test workers restarted every 22 classes.
+- Lint found 0 errors and 385 warnings, down from 388. The keyboard bridge, tester and release package separation, update certificate and 16 KB APK alignment passed.
+- The updated checklist includes Reset and Undo on Test Custom. Offline Chromium checks passed, including copy, edit and recopy.
+- Signed private tester SHA-256 `5e09d780b08e12fd78f8db0ae41f0c572852149f8018bad6263842f53a6b5dc9`. Fold7 checks are pending.
+
+### Original implementation checks
+
+The original suites ran in a separate copy with Android 13 substituted for Android 15, using SDK 36, Build Tools 35.0.0 and NDK 27.0.12077973.
 
 | Check | Result |
 | --- | --- |
@@ -54,7 +63,7 @@ Twelve behaviors were broken on purpose, among them the order of name check and 
 
 - Not tried on a phone: a real stream and reconnect, a real fold, TalkBack and a controller in the new window.
 - Fullscreen's buttons keep their shape on every screen, but the gaps between them stretch, most of all upright.
-- **Reset** in the editor restores Classic's built-in places, also in a new profile. Unfolded, those overlap.
+- Existing Classic layouts may still overlap. Test Reset on a disposable copy before changing a customized layout.
 - The settings pictures ignore the space a camera takes. During play they use the real window.
 - The new words are in English only.
 

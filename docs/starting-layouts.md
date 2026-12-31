@@ -32,8 +32,8 @@ Classic's built-in places assume a wide screen. Measured on unchanged Build 28 w
 Changing the built-in places would move buttons in every existing profile that never saved them. So they stay, and **a new profile gets places of its own**, saved in the form the editor uses, on a 16:9 panel. Play already knows how to fit those to another screen. L3 and R3 move beside the D-pad and right stick, View, Guide and Menu to the bottom center. Every new profile gets them, so Desktop's gamepad and a later switch from Handheld to Classic are usable too.
 
 - On other shapes the distances between buttons stretch, while the buttons keep their proportions. That is how any saved layout adapts.
-- **Reset** in the editor still restores the built-in places, also in a new profile.
-- Existing profiles keep the overlaps. Offering them the new places is a separate decision.
+- **Reset** on a Classic layout uses the same positions as a new Fullscreen profile. In the editor it stays in the draft until Save and supports Undo. The reset in settings takes effect on confirmation and clears the selected front layout's saved edits.
+- Opening an older profile keeps its existing positions, including any overlap. Duplicate a customized profile before trying a reset.
 
 ## Pictures
 

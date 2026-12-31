@@ -120,12 +120,20 @@ public final class ArrowProfiles {
                 .putBoolean("show_gamepad",true).putBoolean("show_profiles",true);
         // Without the gamepad these are what someone reaches for. The gamepad button brings it back.
         if (!start.gamepad()) e.putBoolean("show_keyboard",true).putBoolean("show_mouse",true);
-        SharedPreferences.Editor classic=front(id,false).edit();
-        for (java.util.Map.Entry<String,JSONObject> place : ArrowStart.overlay().entrySet())
-            classic.putString(place.getKey(),place.getValue().toString());
-        classic.apply();
+        resetFront(id,false);
         e.apply();
         return id;
+    }
+    public void resetCurrentFront(boolean split) {
+        resetFront(active(),split);
+    }
+    private void resetFront(String id,boolean split) {
+        SharedPreferences.Editor classic=front(id,split).edit().clear();
+        if (!split) {
+            for (java.util.Map.Entry<String,JSONObject> place : ArrowStart.overlay().entrySet())
+                classic.putString(place.getKey(),place.getValue().toString());
+        }
+        classic.apply();
     }
     /**
      * Creates a profile and uses it. A name that isn't allowed throws before anything is written, and the list,

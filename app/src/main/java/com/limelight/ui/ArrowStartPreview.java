@@ -12,13 +12,9 @@ import android.view.View;
 import android.widget.FrameLayout;
 import com.limelight.R;
 import com.limelight.binding.input.virtual_controller.VirtualController;
-import com.limelight.binding.input.virtual_controller.VirtualControllerConfigurationLoader;
 import com.limelight.binding.input.virtual_controller.VirtualControllerElement;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import org.json.JSONException;
-import org.json.JSONObject;
 
 /** A small picture of a starting layout. Play's own code places the video and the controls on this screen. */
 final class ArrowStartPreview extends View {
@@ -99,13 +95,7 @@ final class ArrowStartPreview extends View {
         panel.layout(0, 0, screen.panel.width(), screen.panel.height());
         VirtualController pad = new VirtualController(null, panel, getContext());
         // A draft of its own, whatever the profile in use looks like.
-        ArrowTryLayout draft = new ArrowTryLayout(split, false);
-        if (!split) for (Map.Entry<String, JSONObject> place : ArrowStart.overlay().entrySet()) try {
-            VirtualControllerConfigurationLoader.fit(place.getValue(), screen.panel.width(), screen.panel.height(), false);
-            draft.elements.put(place.getKey(), place.getValue());
-        } catch (JSONException impossible) {
-            throw new IllegalStateException(impossible);
-        }
+        ArrowTryLayout draft = ArrowStart.draft(split, screen.panel.width(), screen.panel.height());
         pad.preview(draft, () -> {});
         for (VirtualControllerElement v : pad.getElements()) {
             if (!v.enabled) continue;

@@ -249,6 +249,27 @@ public class ArrowStartTest {
         assertTrue(p.front(original,false).getAll().isEmpty());
     }
 
+    @Test public void classicResetUsesTheFullscreenStartAndCanBeUndone(){
+        ArrowProfiles p=new ArrowProfiles(a);
+        new ArrowToolbarSettings(a).setXboxPreset(false);
+        String original=p.active();
+        ArrowBoard board=new ArrowBoard(a,false,2184,1968,2);
+        board.reset();
+        assertTrue(board.dirty());
+        assertTrue(p.front(original,false).getAll().isEmpty());
+        board.undo();
+        assertFalse(board.dirty());
+        board.redo();
+        assertNull(board.save());
+        List<Rect> after=controls(null,2184,1968);
+        List<Rect> folded=controls(null,2520,1080);
+        p.resetCurrentFront(false);
+        assertEquals(folded,controls(null,2520,1080));
+        assertEquals(after,controls(null,2184,1968));
+        p.createAndUse("Fresh",0,ArrowStart.FULLSCREEN,null,50,false);
+        assertEquals(after,controls(null,2184,1968));
+    }
+
     private List<Rect> controls(ArrowToolbarSettings unused,int w,int h){
         FrameLayout panel=new FrameLayout(a);panel.layout(0,0,w,h);
         VirtualController pad=new VirtualController(null,panel,a);pad.refreshLayout();

@@ -45,7 +45,7 @@ public class ConfirmDeleteOscPreference extends DialogPreference {
         public void onDialogClosed(boolean positiveResult) {
             if (positiveResult) {
                 Context context = requireContext();
-                ArrowProfiles.front(context, new ArrowToolbarSettings(context).xboxPreset()).edit().clear().apply();
+                new ArrowProfiles(context).resetCurrentFront(new ArrowToolbarSettings(context).xboxPreset());
                 Toast.makeText(getContext(), R.string.toast_reset_osc_success, Toast.LENGTH_SHORT).show();
             }
         }

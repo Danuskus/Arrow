@@ -1,6 +1,7 @@
 package com.limelight.ui;
 
 import com.limelight.R;
+import com.limelight.binding.input.virtual_controller.VirtualControllerConfigurationLoader;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.json.JSONException;
@@ -51,5 +52,16 @@ enum ArrowStart {
             throw new IllegalStateException(impossible);
         }
         return places;
+    }
+
+    static ArrowTryLayout draft(boolean split, int width, int height) {
+        ArrowTryLayout draft = new ArrowTryLayout(split, false);
+        if (!split) for (Map.Entry<String, JSONObject> place : overlay().entrySet()) try {
+            VirtualControllerConfigurationLoader.fit(place.getValue(), width, height, false);
+            draft.elements.put(place.getKey(), place.getValue());
+        } catch (JSONException impossible) {
+            throw new IllegalStateException(impossible);
+        }
+        return draft;
     }
 }
