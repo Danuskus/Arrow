@@ -1,31 +1,32 @@
 {
-  "version": "1.1.0-a5",
-  "build": 28,
-  "label": "A5",
-  "title": "One look everywhere",
-  "summary": "Every screen now shares the same buttons, colors and markings. Your PC list says what each PC is doing and what a tap does. Nothing about your profiles, pairing or controls should change.",
-  "time": "About 15 minutes. Checks 01–05 need no stream. The last group is optional.",
+  "version": "1.1.0-a6",
+  "build": 29,
+  "label": "A6",
+  "title": "Starting layouts",
+  "summary": "A new control profile now starts as Fullscreen, Handheld, Desktop or Custom. Your existing profiles should not change at all. The checks use throwaway profiles named Test, and the last core group removes them.",
+  "time": "About 15 minutes. Checks 01–04 need no stream. The last group is optional.",
   "groups": [
-    {"name": "Before streaming", "checks": [
-      {"id":"01","title":"Keep your current setup","screen":"N/A","steps":["Install the signed A5 tester over Arrow. Stop if Android asks to uninstall.","Open Settings → About, then Profiles → Control profiles."],"expect":"Arrow shows 1.1.0-a5. Your PC is still paired, and every profile, color and startup star is where you left it."},
-      {"id":"02","title":"Read the PC list","screen":"Both","steps":["Look at your PC with it on, then off or asleep. Tap the three dots on its card.","Look at the same list folded and unfolded."],"expect":"The card says Online or Offline in words. Its button says Open, Pair or Options. The dots open the same menu as holding the card, and long names fit."},
-      {"id":"03","title":"Find Local network only","screen":"Folded","steps":["Tap Local network only above your PCs. Go back twice."],"expect":"It opens Settings at Connection and changes nothing by itself. Back shows the settings groups, then your PCs."},
-      {"id":"04","title":"Fold while reading settings","screen":"Both","steps":["Unfold the phone and open Settings. Scroll halfway down Video, then fold.","Unfold again. Search for mouse and fold once more."],"expect":"You stay on the same page near the same setting. The search and its results stay too."},
-      {"id":"05","title":"Profiles and the editor","screen":"Both","steps":["In Control profiles, find the profile in use and the starred one. Tap Edit on a third one, then Cancel.","Tap Edit gamepad layout. Move a button, tap Try, then Done. Press Back and choose Discard."],"expect":"In use and the star are easy to tell apart, and Edit names the right profile. Try, Cancel and Save work as before."}
+    {"name": "Your own setup first", "checks": [
+      {"id":"01","title":"Keep your current setup","screen":"N/A","steps":["Install the signed A6 tester over Arrow. Stop if Android asks to uninstall.","Open Settings → Profiles → Control profiles. Write down which profile is in use and which has the star."],"expect":"Arrow shows 1.1.0-a6. Your PC is still paired, and every profile, icon and star is where you left it."},
+      {"id":"02","title":"Look, then cancel","screen":"Both","steps":["Tap New profile. Tap all four choices and compare their pictures. Type a name, then tap Cancel.","Do the same on the other screen."],"expect":"Each picture shows at a glance what you’d get. After Cancel there is no new profile, and the same ones are in use and starred."},
+      {"id":"03","title":"Fold while naming","screen":"Both","steps":["Tap New profile, choose Desktop and type half a name. Fold or unfold the phone.","Clear the name and tap Create & use. Then enter the name of a profile you already have and tap it again."],"expect":"The window stays open with your choice and text. Both names are refused with a reason, and nothing is created."},
+      {"id":"04","title":"Custom and the editor","screen":"Unfolded","steps":["Create a Custom profile named Test Custom that starts from Fullscreen. Move a button, tap Try, then Done.","Press Back and choose Discard."],"expect":"The editor opens right after Create & use. Discard drops your change, and Test Custom is still in the list."}
     ]},
     {"name": "During a stream", "checks": [
-      {"id":"06","title":"Menu and toolbar","screen":"Both","steps":["Start a stream. Open the menu and visit all four tabs, then use the floating toolbar.","Turn the gamepad on and off from the toolbar."],"expect":"The open tab and the active toolbar button have a small bar under them. The toolbar doesn’t cover more of the picture than before."},
-      {"id":"07","title":"Disconnect or Quit session","screen":"Unfolded","steps":["Open the menu and look at the bottom row. Tap Quit session, then Cancel.","Tap Disconnect, then open the same app again."],"expect":"Quit session is outlined and asks first. Cancel keeps the stream. After Disconnect the app is still running on the PC."},
-      {"id":"08","title":"Controls, picture and keyboard still work","screen":"Both","steps":["Play for a minute with your own buttons. Hold two at once.","Tap near the picture’s corners. Type in a text field near the bottom and close the keyboard."],"expect":"Everything answers as it did in A4."}
+      {"id":"05","title":"Fullscreen","screen":"Both","steps":["Start a stream. From the toolbar’s profiles button create Test Full with Fullscreen.","Press every button once, including − and + (View and Menu) and both stick clicks, L3 and R3."],"expect":"The layout matches its picture. All buttons are on the screen, none covers another, and each one works."},
+      {"id":"06","title":"Handheld","screen":"Both","steps":["Create Test Hand with Handheld and move Video space to about 55% first.","Hold a stick, and tap near the corners of the picture."],"expect":"The picture sits above the controls at that size. Taps land where you touch."},
+      {"id":"07","title":"Desktop","screen":"Unfolded","steps":["Create Test Desk with Desktop. Click around, open the keyboard and close it. Try the mouse button on the toolbar.","Tap the toolbar’s gamepad button twice."],"expect":"The desktop starts without a gamepad. Keyboard and mouse work. The gamepad appears, works and hides again."},
+      {"id":"08","title":"Back to your own profile","screen":"Both","steps":["Switch to your usual profile and play for a minute. Fold once.","Try a button you moved or colored, and your shortcuts."],"expect":"Your layout, colors, picture and shortcuts are exactly as before."},
+      {"id":"09","title":"The star decides the next stream","screen":"Unfolded","steps":["Give the star to Test Desk with Edit → Use at stream start. Switch to your usual profile, then Disconnect.","Start the stream again."],"expect":"The new stream opens with Test Desk and no gamepad, although your usual profile was in use."}
     ]},
-    {"name": "Your opinion", "checks": [
-      {"id":"09","title":"Crowded or hard to read?","screen":"Both","steps":["Think back over the screens you just used. Type the name of any that felt crowded or hard to read, and what bothered you.","Mark this Issue if you named one, or Pass if none did."],"expect":"You can read everything at a glance, folded and unfolded."},
-      {"id":"10","title":"Copy, change, copy again","screen":"N/A","steps":["Tap Copy Arrow A5 results and paste into an empty note.","Type the word banana in this check’s note. Copy again and paste below the first one.","If banana is in the second paste, mark this Pass. Then copy once more and send that report."],"expect":"One tap copies each time, and the second paste has your change."}
+    {"name": "Clean up", "checks": [
+      {"id":"10","title":"Restore and remove","screen":"N/A","steps":["Give the star back to the profile you wrote down in 01, and select the one that was in use.","Edit and delete Test Custom, Test Full, Test Hand and Test Desk."],"expect":"Your list, star and selection are as they were in 01."},
+      {"id":"11","title":"Copy, change, copy again","screen":"N/A","steps":["Tap Copy Arrow A6 results and paste into an empty note.","Type the word banana in this check’s note. Copy again and paste below the first one.","If banana is in the second paste, mark this Pass. Then copy once more and send that report."],"expect":"One tap copies each time, and the second paste has your change."}
     ]},
     {"name": "Extras", "checks": [
-      {"id":"11","title":"Large text","screen":"Folded","optional":true,"steps":["Set Android’s font size to its largest. Open the PC list, Settings and the stream menu. Set it back."],"expect":"Words aren’t cut off, and every button can be reached. Tab names in the stream menu stay readable."},
-      {"id":"12","title":"Keyboard or controller","screen":"Unfolded","optional":true,"steps":["With a keyboard or controller, move through the PC list, Settings and the stream menu.","On a PC card, press the keyboard’s menu key or the controller’s X."],"expect":"A pink outline always shows where you are. The PC’s options open."},
-      {"id":"13","title":"TalkBack","screen":"Both","optional":true,"steps":["Turn on TalkBack. Swipe over a PC card, the menu’s bottom row and the opacity slider in the editor’s Style."],"expect":"Each one says its name and state. The slider speaks the real opacity."}
+      {"id":"12","title":"Large text and TalkBack","screen":"Folded","optional":true,"steps":["Set Android’s font size to its largest and open New profile. Turn on TalkBack and swipe over the four choices. Cancel, then set both back."],"expect":"Words aren’t cut off. TalkBack says each choice, what it does and which one is chosen."},
+      {"id":"13","title":"Controller or keyboard","screen":"Unfolded","optional":true,"steps":["With a controller or keyboard, open New profile and move between the four choices. Choose one, then cancel. Say which device you used in the note."],"expect":"An outline shows where you are, and the choice changes with A or Enter."},
+      {"id":"14","title":"Export and import","screen":"N/A","optional":true,"steps":["Before cleaning up, export Test Desk. Import that file as Test Copy and select it. Delete Test Copy and the file afterwards."],"expect":"The copy also starts without a gamepad and has the mouse button on its toolbar."}
     ]}
   ]
 }
