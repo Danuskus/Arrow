@@ -7,5 +7,6 @@
     <color name="profileAccent">#F29ABB</color>
     <color name="ar_muted">#CBA6D9</color>
     <color name="ar_text">#F5EDF3</color>
+    <color name="ar_danger">#FF858F</color>
     <color name="ar_highlight">#44F29ABB</color>
 </resources>

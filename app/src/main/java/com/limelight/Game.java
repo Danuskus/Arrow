@@ -41,6 +41,7 @@ import com.limelight.profiles.ProfilesManager;
 import com.limelight.ui.ExternalControllerView;
 import com.limelight.ui.GameGestures;
 import com.limelight.ui.StreamView;
+import com.limelight.ui.ArrowConfirm;
 import com.limelight.ui.ArrowQuickControls;
 import com.limelight.ui.ArrowCoverController;
 import com.limelight.ui.ArrowKeySender;
@@ -4259,7 +4260,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
 
     // Both the handset and external display use this exact confirmation.
     static AlertDialog showQuitConfirmation(Context context, Runnable onQuit) {
-        return new AlertDialog.Builder(context)
+        return ArrowConfirm.danger(new AlertDialog.Builder(context)
                 .setTitle(R.string.game_dialog_title_quit_confirm)
                 .setMessage(R.string.game_dialog_message_quit_confirm)
                 .setPositiveButton(R.string.ar_quit, (dialog, which) -> {
@@ -4267,7 +4268,7 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
                     onQuit.run();
                 })
                 .setNegativeButton(R.string.cancel, null)
-                .show();
+                .show());
     }
 
     @Override

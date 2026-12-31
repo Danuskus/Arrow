@@ -45,7 +45,7 @@
     <string name="ar_duplicate">Duplicate</string>
     <string name="ar_duplicated">Copied %1$s. Drag the copy into place. The original stays the same.</string>
     <string name="ar_duplicate_full">No room for a copy</string>
-    <string name="ar_duplicate_full_help">%1$s already has all %2$d custom buttons. Nothing was changed. Select one you don’t need, tap Assign and then Remove, and duplicate again.</string>
+    <string name="ar_duplicate_full_help">%1$s already has all its custom buttons (%2$d). Nothing was changed. Select one you don’t need, tap Assign and then Remove, and duplicate again.</string>
     <string name="ar_starts_with">Streams start with %1$s</string>
     <string name="ar_startup_name">%1$s, startup profile</string>
     <string name="ar_layout_cover">Cover</string>
@@ -56,4 +56,5 @@
     <string name="ar_tint_blue">Blue</string>
     <string name="ar_tint_teal">Teal</string>
     <string name="ar_tint_amber">Amber</string>
+    <string name="ar_profile_in_use">In use</string>
 </resources>
