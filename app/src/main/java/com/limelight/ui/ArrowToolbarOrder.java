@@ -14,21 +14,22 @@ import java.util.List;
 /** The reorder surface has no reference to the stream or its input sink. */
 final class ArrowToolbarOrder {
     final Context c;
+    private final ArrowStyle look;
     final ArrowToolbarSettings settings;
     final Runnable changed;
     final LinearLayout items;
     final ScrollView scroll;
     ArrowToolbarOrder(Context c,ArrowToolbarSettings settings,Runnable changed,ScrollView scroll) {
-        this.c=c; this.settings=settings; this.changed=changed; this.scroll=scroll;
+        this.c=c; look=new ArrowStyle(c); this.settings=settings; this.changed=changed; this.scroll=scroll;
         items=new LinearLayout(c);
         items.setOrientation(LinearLayout.VERTICAL);
     }
     int dp(int n){return Math.round(n*c.getResources().getDisplayMetrics().density);}
     ImageButton icon(int image,String label) {
         ImageButton b=new ImageButton(c);
-        b.setBackgroundResource(android.R.drawable.list_selector_background);
+        b.setBackground(look.target(0,ArrowStyle.CONTROL));
         b.setImageResource(image);
-        b.setImageTintList(ColorStateList.valueOf(0xfff29abb));
+        b.setImageTintList(ColorStateList.valueOf(ArrowStyle.ACCENT));
         b.setContentDescription(label);
         b.setLayoutParams(new LinearLayout.LayoutParams(dp(40),dp(48)));
         b.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
@@ -42,10 +43,7 @@ final class ArrowToolbarOrder {
         for(int part=0;part<2;part++){
             boolean enabled=part==0;
             if(!enabled){
-                TextView other=new TextView(c);
-                other.setText(R.string.ar_hidden);
-                other.setPadding(0,dp(12),0,dp(4));
-                items.addView(other);
+                items.addView(look.section(c.getString(R.string.ar_hidden)));
             }
             for(String key:enabled?pinned:order){
                 if(!enabled && pinned.contains(key))continue;
@@ -71,7 +69,7 @@ final class ArrowToolbarOrder {
                 glyph.setFocusable(false);glyph.setClickable(false);
                 row.addView(glyph,new LinearLayout.LayoutParams(dp(29),dp(42)));
                 TextView name=new TextView(c);
-                name.setText(label);name.setTextSize(14);name.setPadding(dp(5),0,0,0);
+                name.setText(label);name.setTextSize(15);name.setTextColor(ArrowStyle.TEXT);name.setPadding(dp(5),0,0,0);
                 row.addView(name,new LinearLayout.LayoutParams(0,-2,1));
                 if(enabled){
                     for(int delta:new int[]{-1,1}){
@@ -79,13 +77,13 @@ final class ArrowToolbarOrder {
                                 c.getString(delta<0?R.string.ar_move_up:R.string.ar_move_down)+" "+label);
                         boolean valid=index+delta>=0 && index+delta<pinned.size();
                         androidx.appcompat.widget.TooltipCompat.setTooltipText(step,step.getContentDescription());
-                        step.setEnabled(valid);step.setAlpha(valid?1:.22f);
+                        look.enabled(step,valid);
                         step.setOnClickListener(v->move(pinned,index,index+delta));
                         row.addView(step);
                     }
                 }
                 Switch shown=new Switch(c);
-                shown.setChecked(enabled);
+                shown.setChecked(enabled);look.tint(shown,enabled);
                 shown.setContentDescription(c.getString(enabled?R.string.ar_unpin:R.string.ar_pin,label));
                 shown.setOnCheckedChangeListener((v,on)->{settings.setVisible(key,on); changed.run();refresh();});
                 name.setOnClickListener(v->shown.performClick());
@@ -110,7 +108,7 @@ final class ArrowToolbarOrder {
                     case MotionEvent.ACTION_DOWN:
                         target=index;start=e.getRawY()+scroll.getScrollY();
                         v.getParent().requestDisallowInterceptTouchEvent(true);
-                        row.setTranslationZ(dp(5));row.setBackgroundColor(0xff65305a);
+                        row.setTranslationZ(dp(5));row.setBackground(look.shape(ArrowStyle.SELECTED,ArrowStyle.CONTROL));
                         return true;
                     case MotionEvent.ACTION_MOVE:
                         int[] pos=new int[2];scroll.getLocationOnScreen(pos);
@@ -143,13 +141,17 @@ final class ArrowToolbarOrder {
         int[] titles={R.string.ar_size,R.string.ar_opacity,R.string.ar_grip};
         for(int i=0;i<titles.length;i++){
             final int n=i;
-            TextView name=new TextView(c);parent.addView(name);
+            TextView name=look.text("",14,ArrowStyle.TEXT);parent.addView(name);
             SeekBar scale=new SeekBar(c);
             scale.setContentDescription(c.getString(titles[n]));
             int low=ArrowToolbarSettings.min(n);
             scale.setMax(ArrowToolbarSettings.max(n)-low);
             scale.setProgress(settings.appearance(n)-low);
-            Runnable update=()->name.setText(c.getString(R.string.ar_named,c.getString(titles[n]),c.getString(n==0?R.string.ar_scale:R.string.ar_percent,scale.getProgress()+low)));
+            Runnable update=()->{
+                String value=c.getString(n==0?R.string.ar_scale:R.string.ar_percent,scale.getProgress()+low);
+                name.setText(c.getString(R.string.ar_named,c.getString(titles[n]),value));
+                ArrowStyle.spoken(scale,value);
+            };
             update.run();
             scale.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
                 private boolean tracking;
@@ -161,7 +163,7 @@ final class ArrowToolbarOrder {
                 public void onStartTrackingTouch(SeekBar b){tracking=true;}
                 public void onStopTrackingTouch(SeekBar b){tracking=false;commit(b);}
             });
-            parent.addView(scale,new LinearLayout.LayoutParams(-1,dp(40)));
+            parent.addView(scale,new LinearLayout.LayoutParams(-1,dp(44)));
         }
     }
 }

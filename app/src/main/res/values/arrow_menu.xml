@@ -29,6 +29,8 @@
     <string name="ar_resume">Resume</string>
     <string name="ar_disconnect">Disconnect</string>
     <string name="ar_quit">Quit session</string>
+    <string name="ar_disconnect_effect">The app keeps running on the PC.</string>
+    <string name="ar_quit_effect">Closes the app on the PC.</string>
     <string name="ar_add">Add shortcut</string>
     <string name="ar_close">Close menu</string>
     <string name="ar_back">Go back</string>

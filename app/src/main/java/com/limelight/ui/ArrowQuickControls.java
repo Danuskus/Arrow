@@ -76,7 +76,7 @@ public class ArrowQuickControls extends LinearLayout {
         setClickable(true);
         setFocusable(false);
         setElevation(dp(20));
-        setBackground(pill(0xeb251421, dp(24)));
+        setBackground(pill(0xeb251421, dp(20)));
         settings = practice ? null : new ArrowToolbarSettings(context);
         preferences = practice ? null : settings.prefs;
         if (!practice) {
@@ -164,7 +164,7 @@ public class ArrowQuickControls extends LinearLayout {
         ImageButton button = new ImageButton(getContext());
         button.setId(id);
         button.setImageResource(icon);
-        button.setImageTintList(ColorStateList.valueOf(0xfff5edf3));
+        button.setImageTintList(ColorStateList.valueOf(ArrowStyle.TEXT));
         button.setContentDescription(getResources().getString(description));
         button.setFocusable(false); // Keep typing and physical-controller focus on the stream.
         button.setPadding(dp(12), dp(12), dp(12), dp(12));
@@ -189,8 +189,9 @@ public class ArrowQuickControls extends LinearLayout {
     }
     private void markActive(ImageButton b,boolean on) {
         b.setSelected(on);
-        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44f29abb),
-                on?pill(0xff65305a,dp(32)):null,pill(Color.WHITE,dp(32))));
+        // The bar under the icon shows it too, not only the color.
+        b.setBackground(on ? new ArrowStyle(getContext()).current(true,ArrowStyle.PANEL) :
+                new RippleDrawable(ColorStateList.valueOf(0x44f29abb),null,pill(Color.WHITE,dp(24))));
     }
     public void openSettings() { if (settings != null) editor().show(); }
     private int nextMonitor=2;
