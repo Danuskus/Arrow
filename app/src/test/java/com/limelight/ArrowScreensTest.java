@@ -177,6 +177,28 @@ public class ArrowScreensTest {
             a.finish();
         });
     }
+    /** Works in Build 28 too, where the choices are two radio buttons. */
+    @Test public void newProfile() throws Exception {
+        everySize(()->{
+            Activity a=Robolectric.buildActivity(Activity.class).setup().visible().get();
+            a.setTheme(R.style.StreamTheme);
+            for(String start:new String[]{"HANDHELD","FULLSCREEN","DESKTOP","CUSTOM"}){
+                new ArrowProfileMenu(a,()->{}).show(()->{});idle();
+                View picker=ShadowDialog.getLatestDialog().getWindow().getDecorView();
+                clickText(picker,"New profile");idle();
+                View card=ShadowDialog.getLatestDialog().getWindow().getDecorView().findViewWithTag("start."+start);
+                if(card==null && !start.equals("HANDHELD"))break;
+                if(card!=null)card.performClick();
+                dialog("new-"+start.toLowerCase(java.util.Locale.ROOT));
+            }
+            a.finish();
+        });
+    }
+    private static boolean clickText(View v,String text){
+        if(v instanceof android.widget.TextView && text.contentEquals(((android.widget.TextView)v).getText()) && v.isClickable())return v.performClick();
+        if(v instanceof ViewGroup)for(int i=0;i<((ViewGroup)v).getChildCount();i++)if(clickText(((ViewGroup)v).getChildAt(i),text))return true;
+        return false;
+    }
     @Test public void editorAndTry() throws Exception {
         everySize(()->{
             Activity a=Robolectric.buildActivity(Activity.class).setup().visible().get();
