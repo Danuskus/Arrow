@@ -2,7 +2,28 @@
 
 ## 1.1.0-a6 starting layouts
 
-Build 29 · Not tested on a phone yet. Decisions are in [starting layouts](docs/starting-layouts.md). The [checklist](app/src/debug/assets/arrow-tests.json) has eleven core checks and three optional ones. It uses throwaway profiles and ends by removing them. Base `aa54678b075341a4989a8f75f9b1873f2954676b`.
+Build 29 · **14 passed, 0 issues, 0 skipped, 0 pending** on the Fold7. All three optional checks passed.
+
+| # | Device check | Screen | Result |
+| --- | --- | --- | --- |
+| 01 | Keep your current setup | N/A | Pass |
+| 02 | Look, then cancel | Both | Pass |
+| 03 | Fold while naming | Both | Pass |
+| 04 | Custom and the editor | Unfolded | Pass |
+| 05 | Fullscreen | Both | Pass |
+| 06 | Handheld | Both | Pass |
+| 07 | Desktop | Unfolded | Pass |
+| 08 | Back to your own profile | Both | Pass |
+| 09 | The star decides the next stream | Unfolded | Pass |
+| 10 | Restore and remove | N/A | Pass |
+| 11 | Copy, change, copy again | N/A | Pass |
+| 12 | Large text and TalkBack | Folded | Pass |
+| 13 | Controller or keyboard | Unfolded | Pass |
+| 14 | Export and import | N/A | Pass |
+
+The combined controller or keyboard check does not identify the device or connection type. Desktop passed as a control layout. Display sharpness is a separate question.
+
+[Build 29 checklist](https://github.com/Danuskus/Arrow/blob/5897030e6dd9ef86c873961701ae5949d6f3bb86/app/src/debug/assets/arrow-tests.json) · [Starting layouts](docs/starting-layouts.md). Implementation base `aa54678b075341a4989a8f75f9b1873f2954676b`.
 
 ### Found on the way
 
@@ -39,7 +60,7 @@ Reviewed `e1baed2f08f97aca59a1a77353cfe8a1698f6a75`. Both Classic reset paths st
 - The corrected arm64 build passed 356/356 debug and 346/346 release tests using the committed Android 13 and 15 configurations, including controller lights. Nothing skipped. Test workers restarted every 22 classes.
 - Lint found 0 errors and 385 warnings, down from 388. The keyboard bridge, tester and release package separation, update certificate and 16 KB APK alignment passed.
 - The updated checklist includes Reset and Undo on Test Custom. Offline Chromium checks passed, including copy, edit and recopy.
-- Signed private tester SHA-256 `5e09d780b08e12fd78f8db0ae41f0c572852149f8018bad6263842f53a6b5dc9`. Fold7 checks are pending.
+- Signed private tester SHA-256 `5e09d780b08e12fd78f8db0ae41f0c572852149f8018bad6263842f53a6b5dc9`. Fold7 results are recorded above.
 
 ### Original implementation checks
 
@@ -61,7 +82,7 @@ Twelve behaviors were broken on purpose, among them the order of name check and 
 
 ### Limits and risks
 
-- Not tried on a phone: a real stream and reconnect, a real fold, TalkBack and a controller in the new window.
+- Streaming, reconnect, folding and TalkBack passed. Separate wired and Bluetooth results were not reported.
 - Fullscreen's buttons keep their shape on every screen, but the gaps between them stretch, most of all upright.
 - Existing Classic layouts may still overlap. Test Reset on a disposable copy before changing a customized layout.
 - The settings pictures ignore the space a camera takes. During play they use the real window.

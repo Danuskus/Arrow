@@ -62,9 +62,9 @@ Test device-wide local mode, PC discovery, user-directed diagnostics and the upd
 
 All six release candidate checks passed, including an in-place update, fresh pairing, a game and reconnecting after an interruption. The public build keeps the same controls and streaming code. Use [GitHub Issues](https://github.com/Danuskus/Arrow/issues) for reproducible bugs and feature requests.
 
-## 1.1.0 — Controls and interface overhaul (planned)
+## 1.1.0 — Controls and interface overhaul (release candidate preparation)
 
-Build on Arrow 1.0.0 (build 23). Keep the streaming engine, protocol, local mode and existing pairings intact. The order below is proposed. Start the resolution investigation independently of the editor.
+Build on Arrow 1.0.0 (build 23). Keep the streaming engine, protocol, local mode and existing pairings intact. A1 through A6 are complete. [RC1, Build 30](docs/RC1.md) verifies the minified app and the upgrade path. Keep the remaining desktop clarity question separate from picture placement.
 
 ### 1. Virtual desktop resolution — high priority
 
@@ -101,7 +101,7 @@ First reproduce the preview height discrepancy with the gamepad hidden. Compare 
 
 [A5, Build 28](docs/A5.md) passed all 13 Fold7 checks, including large text and TalkBack. The tester found the interface more cohesive. Retain the [visual style](docs/visual-style.md).
 
-[A6, Build 29](docs/A6.md) adds Fullscreen, Handheld, Desktop and Custom choices when creating a control profile. It passed independent review after a Classic reset fix and awaits Fold7 checks. See [starting layouts](docs/starting-layouts.md). Preserve both saved front layouts, cover controls and startup selection. Verify in-place upgrades and imports before considering any change to defaults. Keep stream resolution independent.
+[A6, Build 29](docs/A6.md) adds Fullscreen, Handheld, Desktop and Custom choices when creating a control profile. It passed all 14 Fold7 checks after independent review and a Classic reset fix. See [starting layouts](docs/starting-layouts.md). Preserve both saved front layouts, cover controls and startup selection. Verify in-place upgrades and imports before considering any change to defaults. Keep stream resolution independent.
 
 Make Arrow and Quiver feel related through spacing, rounded controls, selection feedback, editor gestures and familiar action placement. Keep Arrow's plum, pink and lavender palette, modern readable type and black stream background. Leave pixel fonts, terminal styling and orange accents to Quiver. Add no new emoji.
 
