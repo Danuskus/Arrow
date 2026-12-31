@@ -485,6 +485,28 @@ public class ArrowPictureInputTest {
         measure(2184,1968);idle();measure(2184,1968);
         return picture();
     }
+    /** Android ends the app when a small window's shape is outside its own limits, so a stretched picture must not decide it. */
+    @Test @Config(sdk=33) public void aStretchedPictureStaysWithinAndroidsLimitsForTheSmallWindow(){
+        android.content.res.Resources system=android.content.res.Resources.getSystem();
+        float min=system.getFloat(system.getIdentifier("config_pictureInPictureMinAspectRatio","dimen","android"));
+        float max=system.getFloat(system.getIdentifier("config_pictureInPictureMaxAspectRatio","dimen","android"));
+        assertTrue(min>0 && max>2);
+        prefs.videoScaleMode=PreferenceConfiguration.ScaleMode.FIT;
+        // Across the top, down the side, and one that Android takes as it is.
+        double[][] pictures={{1,3},{.3,.1},{1,1}};
+        float[] shapes=new float[3];
+        for(int i=0;i<3;i++){
+            place=new ArrowPicture(.5,0,pictures[i][0],pictures[i][1]);
+            show(2184,1968,false);
+            shapes[i]=stream.getWidth()/(float)stream.getHeight();
+            android.app.PictureInPictureParams small=ReflectionHelpers.callInstanceMethod(game,"getPictureInPictureParams",
+                    ReflectionHelpers.ClassParameter.from(boolean.class,true));
+            float asked=small.getAspectRatio().floatValue();
+            assertTrue(asked+" for "+shapes[i],Float.compare(min,asked)<=0 && Float.compare(asked,max)<=0);
+            if(i==2)assertEquals(shapes[i],asked,0);
+        }
+        assertTrue(shapes[0]>max && shapes[1]<min);
+    }
     @Test public void cancelledMouseDragReleasesEvenWhenAndroidKeepsButtonBits(){
         place=new ArrowPicture(.5,.5,.5,1);
         show(2184,1968,false);pad.hide();

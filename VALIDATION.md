@@ -1,5 +1,74 @@
 # Arrow verification
 
+## 1.1.0-rc1 release candidate
+
+Build 30 · **Waiting for independent review, signing and the Fold7.** No device result has been reported yet. [Assignment](docs/RC1.md) · [Release notes](docs/release-1.1.0.md) · [Checklist](app/src/debug/assets/arrow-tests.json). Implementation base `c5be193b39d7efaa1932d813fe57a364df69a227`.
+
+### Blocker found and repaired
+
+With picture in picture on, a placed picture wider than 2.39:1 or taller than 1:2.39 decided the shape of the small window. Android refuses such a shape by throwing in the app, which ends Arrow when the stream connects or the layout changes. Stretching came with A3, so 1.0.0 could only reach this with an unusual stream or window shape. Picture in picture is off by default.
+
+- **Reproducer** `ArrowPictureInputTest.aStretchedPictureStaysWithinAndroidsLimitsForTheSmallWindow` compares the shape Arrow asks for with the limits in Android's own resources. Before the repair it got 5.33:1.
+- **Repair** Arrow asks for the nearest allowed shape. Other shapes are unchanged. Moonlight's [bb18b2a](https://github.com/moonlight-stream/moonlight-android/commit/bb18b2a) ignores the same exception and was not copied.
+- The exception itself comes from Android's system process, which the tests don't have. Check 08 covers it on the phone.
+
+No other blocker was demonstrated.
+
+### Review of 1.0.0 to A6
+
+| Area | Evidence |
+| --- | --- |
+| Pairing, certificates, PC list, local network mode, stream profiles, main settings | Their source is identical to 1.0.0 |
+| Control profiles, both front layouts, cover, toolbar, shortcuts | 1.0.0 itself saved three profiles with moved controls, custom buttons, edited covers, a damaged entry and one from before panels were saved. A second set came from before profiles existed. Both versions opened them on both screens, in landscape and upright. Every front control has the same place, size and visibility. The cover layouts read back the same |
+| Picture after the update | The same place, except one pixel row or column from A1's rounding fix |
+| Saved values after opening and switching | None changed |
+| Exported profiles | 1.0.0's exports import with identical contents |
+| Startup profile, held inputs, monitor cycle, disconnect and quit | Reviewed in source. Existing tests pass |
+| Permissions, exported screens | Same 13 permissions as the published 1.0.0. The one new screen is not exported |
+| Native code | Pins and inputs unchanged. The library matches the published 1.0.0 except for its 20-byte build ID |
+| Notices | All 80 resolved libraries match the packaged inventory by name and SHA-256 |
+| Private data | No match in the changes for local paths, keys, passwords or signing files. The images carry no metadata |
+
+The comparison with 1.0.0 was a one-time run outside the repository.
+
+### Outstanding network changes
+
+Compared Moonlight's December changes with Arrow's source. All of these behave as they do in 1.0.0, and none was demonstrated as a blocker. No backports taken.
+
+| Change | In Arrow |
+| --- | --- |
+| `65abc3b` no redirects | Local network only already refuses them. Otherwise a device posing as the PC could send Arrow's request elsewhere, with its client ID |
+| `fe34100` numeric addresses only | Local network only already filters what a PC reports. Otherwise a reported name is looked up |
+| `2566159`, `fc6140a`, `0b098b3` size and time limits | Missing. A faulty PC could send an endless reply |
+| `4a0a76b`, `6f5349a` malformed replies | By reading, a port that isn't a number is not caught while checking a PC, so a faulty or hostile device on the network could end Arrow |
+| `fe32803` subnet check | Only affects a hint after adding a PC fails |
+| `bc86213`, `3323ab8` decoder buffers and HDR data | No report or reproducer |
+
+Recommended as one tested change right after 1.1.0, the first four rows first.
+
+### Checks
+
+SDK 36, Build Tools 35.0.0, NDK 27.0.12077973. The Android 15 test runtime can't be downloaded here, so the suites ran in a separate copy with Android 13 in its place and a fresh worker every 22 classes. The committed Android 13 and 15 settings still need a run.
+
+| Check | Result |
+| --- | --- |
+| Debug suite, Android 13 | 349 of 350 passed |
+| Release suite, Android 13 | 339 of 340 passed |
+| Lint | 0 errors, 385 warnings, same as Build 29 |
+| Release package | `com.danielwaite.arrow`, 1.1.0-rc1, code 30, ARM64 only, not debuggable, 16 KB alignment |
+| Shrinking | Every screen and view that is opened by name is still there. No tester menu, checklist or readout |
+| Keyboard bridge and stream encryption | Passed, encryption on emulated processors |
+| Offline form in Chromium, including copy, edit and recopy | Passed |
+
+The one failure in both is again `ControllerLightTest.burstKeepsOnlyLatestColorAndCloseCancelsPendingWork`, which passes on Android 15 in the independent runs. The shrunk app itself was inspected, not run.
+
+### Still open
+
+- Everything on the device, including the shrunk app's first run, the small window and the update with the real signature.
+- Whether desktop text is sharper. Optional check 01 collects readings before the update.
+- Wired and Bluetooth controllers, separately. The wired start-up difference for Microsoft 0b12 in the [upstream review](docs/upstream-1.1.md) is part of that.
+- Older Classic layouts may overlap until they are edited or reset. New words are in English only.
+
 ## 1.1.0-a6 starting layouts
 
 Build 29 · **14 passed, 0 issues, 0 skipped, 0 pending** on the Fold7. All three optional checks passed.

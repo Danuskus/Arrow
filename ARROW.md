@@ -1,4 +1,4 @@
-# Arrow 1.0.0
+# Arrow 1.1.0
 
 Arrow is an Android streaming client based on Artemis. Use an existing Apollo pairing to stream your PC and play on the inner screen of a Fold with optional controls on the cover.
 
@@ -103,6 +103,18 @@ Use the D-pad and A to select. B goes back. The bumpers change tabs. The last ma
 - Each profile remembers front and cover layouts, touch feedback, grid settings, gamepad visibility, quick actions up to eight reusable keyboard shortcuts and up to 16 additional buttons in each front layout. Toolbar order, pins, button size and opacity are saved per profile. Grip position and collapse state stay shared. Pairing and stream quality stay separate.
 - The **gamepad icon** shows or hides the on-screen controller. The **folding screen icon** starts or stops the rear panel while unfolded. Each session starts with the physical cover panel off.
 
+## Layout, picture and resolution
+
+Three things sound alike and don't affect each other.
+
+| What | Where | What it changes |
+| --- | --- | --- |
+| **Desktop** profile | **New profile → Desktop** | Which controls you start with. No gamepad, with the keyboard and mouse on the toolbar |
+| **Picture** | Layout editor → **Picture** | Where and how large the video is on your phone. The PC doesn't notice |
+| **Resolution** | **Settings → Video** or a stream profile | How many pixels the PC sends. This decides how much detail there is |
+
+A larger picture shows the same pixels bigger. For more detail, raise the resolution and start the stream again. Text size on the PC is a Windows setting.
+
 ## Edit the gamepad or cover
 
 Hold the **gamepad icon** or tap the controller gear to edit the gamepad. Hold the **folding screen icon** to edit the rear controls. Both editors also open from the floating settings. To edit without a PC, open **Settings → Profiles → Control profiles** and tap **Edit gamepad layout**. That opens the selected profile in a window shaped like the stream. A new stream starts with the starred profile. To compare a different layout, select the same profile in the stream menu. The top line names the profile and layout you are changing. A star there marks the startup profile. If another profile is starred, the line below names it. The editor works on a draft and releases held touch inputs. Tap **Save** to apply changes. With unsaved changes, **Cancel** or Back asks whether to **Keep editing** or **Discard**. Switching profiles also asks before discarding changes.
@@ -173,7 +185,7 @@ For cover diagnostics, open **Session → Cover status**. The panel uses Jetpack
 
 ## Release checks for testers
 
-Each tester comes with a standalone HTML test form. Open it in your browser, mark the checks and tap **Copy Arrow A2 results**, named after the build. No report is sent automatically. Check the in-place update, release interface, local network mode, game controls and recovery after interruption. Skip fresh pairing unless a separate device or Android user is available. Keep the original installation intact.
+Each tester comes with a standalone HTML test form. Open it in your browser, mark the checks and tap the copy button, named after the build. No report is sent automatically. Check the in-place update, release interface, local network mode, game controls and recovery after interruption. Skip fresh pairing unless a separate device or Android user is available. Keep the original installation intact.
 
 Developers can also run the checks from a debug build under **Settings → Diagnostics → Release checklist**. Only a release build can verify the absence of that entry.
 

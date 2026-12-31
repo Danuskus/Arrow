@@ -1333,7 +1333,9 @@ public class Game extends AppCompatActivity implements SurfaceHolder.Callback,
         PictureInPictureParams.Builder builder = new PictureInPictureParams.Builder();
         // During a Fold or split-screen resize the new view can still be waiting for layout.
         if (width > 0 && height > 0) {
-            builder.setAspectRatio(new Rational(width, height))
+            // Android ends the app for a shape beyond 2.39:1, which a stretched picture can have.
+            builder.setAspectRatio(width * 100L > height * 239L ? new Rational(239, 100) :
+                            height * 100L > width * 239L ? new Rational(100, 239) : new Rational(width, height))
                     .setSourceRectHint(new Rect(left, top, left + width, top + height));
         }
 
