@@ -2,7 +2,27 @@
 
 ## 1.1.0-a5 visual consistency and navigation
 
-Build 28 · Not tested on a phone yet. Decisions are in [visual style](docs/visual-style.md). The [checklist](app/src/debug/assets/arrow-tests.json) has ten core checks and three optional ones, and asks which screen felt crowded or hard to read. Base `a3a9359f6c47ccdf06b6037107dc18cf2d409c91`.
+Build 28 · **13 passed, 0 issues, 0 skipped, 0 pending** on the Fold7. All three optional checks passed.
+
+The tester found the app more cohesive and reported no crowded or hard-to-read screens on either display. Keep this visual direction for the next pass.
+
+| # | Device check | Screen | Result |
+| --- | --- | --- | --- |
+| 01 | Keep your current setup | N/A | Pass |
+| 02 | Read the PC list | Both | Pass |
+| 03 | Find Local network only | Folded | Pass |
+| 04 | Fold while reading settings | Both | Pass |
+| 05 | Profiles and the editor | Both | Pass |
+| 06 | Menu and toolbar | Both | Pass |
+| 07 | Disconnect or Quit session | Unfolded | Pass |
+| 08 | Controls, picture and keyboard still work | Both | Pass |
+| 09 | Crowded or hard to read? | Both | Pass |
+| 10 | Copy, change, copy again | N/A | Pass |
+| 11 | Large text | Folded | Pass |
+| 12 | Keyboard or controller | Unfolded | Pass |
+| 13 | TalkBack | Both | Pass |
+
+[Build 28 checklist](https://github.com/Danuskus/Arrow/blob/7c00bdc4ad10ca95cb352c762884a464d59d1bbd/app/src/debug/assets/arrow-tests.json) · [Visual style](docs/visual-style.md). Base `a3a9359f6c47ccdf06b6037107dc18cf2d409c91`.
 
 ### What was hard to use in Build 27
 
@@ -40,7 +60,7 @@ The corrected Build 28 passed 339/339 debug and 329/329 release checks with the 
 - Verified ARM64, package ID, update certificate, APK alignment, tester and release package separation and the keyboard bridge.
 - Chromium passed the offline form checks including copy, edit and recopy.
 - Signed private tester SHA-256 `899a22443076d571b42b0e43dfae3427348349afd1236befcf8fa30d09b2d3f1`.
-- Fold7 checks are pending. No public release.
+- Fold7 results are recorded above. This was a private tester.
 
 ### Original implementation checks
 
@@ -64,7 +84,7 @@ At seven window and text sizes down to 320 dp, a test walks the PC list, the fou
 
 ### Limits and risks
 
-- Not tried on a phone: TalkBack, a real fold, a real controller, and the toolbar's bar over a bright game.
+- TalkBack passed on both screens. Check 12 did not distinguish keyboard from controller. The report did not isolate toolbar contrast over a bright game.
 - Buttons are 44 dp high instead of 40, so the editor's preview is about 4% smaller. Saved positions are the same.
 - The names, the state words and the new button labels are in English only. Other languages show them in English.
 - The PC options menu itself is Android's and looks the same as before.

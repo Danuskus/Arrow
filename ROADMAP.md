@@ -99,9 +99,9 @@ First reproduce the preview height discrepancy with the gamepad hidden. Compare 
 
 ### 3. Profiles and visual consistency
 
-[A5, Build 28](docs/A5.md) brings visual consistency and navigation using existing profiles. It passed independent review after a fix for overlapping PC cards at large text sizes and awaits Fold7 checks. See [visual style](docs/visual-style.md). Plan the starting layouts and migration below as a separate follow-up so any changes to saved behavior can be tested in isolation.
+[A5, Build 28](docs/A5.md) passed all 13 Fold7 checks, including large text and TalkBack. The tester found the interface more cohesive. Retain the [visual style](docs/visual-style.md).
 
-Offer Fullscreen, Handheld, Desktop and Custom starting layouts. Test migration from Classic and Xbox with edited bindings, saved positions and the selected default intact. Keep existing custom profiles usable. Verify an in-place upgrade before changing defaults.
+[A6, Build 29](docs/A6.md) adds Fullscreen, Handheld, Desktop and Custom choices when creating a control profile. Preserve both saved front layouts, cover controls and startup selection. Verify in-place upgrades and imports before considering any change to defaults. Keep stream resolution independent.
 
 Make Arrow and Quiver feel related through spacing, rounded controls, selection feedback, editor gestures and familiar action placement. Keep Arrow's plum, pink and lavender palette, modern readable type and black stream background. Leave pixel fonts, terminal styling and orange accents to Quiver. Add no new emoji.
 
