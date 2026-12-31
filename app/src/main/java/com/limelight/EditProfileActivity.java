@@ -140,6 +140,8 @@ public class EditProfileActivity extends AppCompatActivity {
                 .setNegativeButton(R.string.ar_keep_editing, null)
                 .setPositiveButton(R.string.ar_discard, (dialog, which) -> finish())
                 .show();
+        discardDialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(
+                androidx.core.content.ContextCompat.getColor(this, R.color.ar_danger));
     }
 
     @Override protected void onDestroy() {

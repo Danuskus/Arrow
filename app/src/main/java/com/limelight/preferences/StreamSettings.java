@@ -67,6 +67,8 @@ import java.util.Iterator;
 import java.util.Map;
 
 public class StreamSettings extends AppCompatActivity {
+    /** Optional. The key of the group to open first. */
+    public static final String EXTRA_SECTION = "section";
     private PreferenceConfiguration previousPrefs;
     private int previousDisplayPixelCount;
 
@@ -94,6 +96,11 @@ public class StreamSettings extends AppCompatActivity {
         previousPrefs = PreferenceConfiguration.readPreferences(this);
 
         UiHelper.setLocale(this);
+
+        if (savedInstanceState == null && getIntent().hasExtra(EXTRA_SECTION)) {
+            new androidx.lifecycle.ViewModelProvider(this).get(ArrowSettingsView.Navigation.class)
+                    .open(getIntent().getStringExtra(EXTRA_SECTION));
+        }
 
         setContentView(R.layout.activity_stream_settings);
 
@@ -312,6 +319,7 @@ public class StreamSettings extends AppCompatActivity {
         public void onViewCreated(@NonNull View view, Bundle state) {
             super.onViewCreated(view, state);
             ((ArrowSettingsView) view).bindBack(getViewLifecycleOwner());
+            ((ArrowSettingsView) view).keepPlace();
         }
 
         @Override
