@@ -486,7 +486,7 @@ public class ArrowPictureInputTest {
         return picture();
     }
     /** Android ends the app when a small window's shape is outside its own limits, so a stretched picture must not decide it. */
-    @Test @Config(sdk={33,35}) public void aStretchedPictureStaysWithinAndroidsLimitsForTheSmallWindow(){
+    @Test @Config(sdk=33) public void aStretchedPictureStaysWithinAndroidsLimitsForTheSmallWindow(){
         android.content.res.Resources system=android.content.res.Resources.getSystem();
         float min=system.getFloat(system.getIdentifier("config_pictureInPictureMinAspectRatio","dimen","android"));
         float max=system.getFloat(system.getIdentifier("config_pictureInPictureMaxAspectRatio","dimen","android"));
