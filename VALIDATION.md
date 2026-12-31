@@ -30,9 +30,21 @@ Build 28 · Not tested on a phone yet. Decisions are in [visual style](docs/visu
 
 `ArrowScreensTest` draws these in every build, also the editor, Try, stream profiles and the app list. The pictures come from Android's own drawing code without a phone. They can't show animations, so the spinner on a PC that is being checked is missing. Real insets, the hinge, blur and brightness aren't in them. Dialogs are drawn at a chosen width.
 
-### Checks
+### Independent review
 
-Android 15's test runtime could not be downloaded here, so the suites ran on Android 13 in a separate copy, as in A1 to A4.
+Reviewed `4aaefc67ad09aba7bdc5c0d3a1d1e8e2222052a9`. With two PC columns and 1.5× text, a long name beside a short one caused the next row to overlap the taller card by 18 dp. GridView used the final card's height. The new regression test reproduced the overlap on the original code. The adapter now measures the other cards in the same row with one reusable view and resets the minimum height when a card is recycled.
+
+The corrected Build 28 passed 339/339 debug and 329/329 release checks with the committed Android 13 and 15 configurations, including the controller-light and PC row tests. No skips. The first workers exited with code 137. The complete rerun used a fresh Gradle test process every 22 test classes in a local init script.
+
+- Lint found 0 errors and 388 warnings, down from 406.
+- Verified ARM64, package ID, update certificate, APK alignment, tester and release package separation and the keyboard bridge.
+- Chromium passed the offline form checks including copy, edit and recopy.
+- Signed private tester SHA-256 `899a22443076d571b42b0e43dfae3427348349afd1236befcf8fa30d09b2d3f1`.
+- Fold7 checks are pending. No public release.
+
+### Original implementation checks
+
+The implementation environment lacked the Android 15 runtime, so the original suites ran on Android 13 in a separate copy.
 
 | Check | Result |
 | --- | --- |

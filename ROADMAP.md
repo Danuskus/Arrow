@@ -99,7 +99,7 @@ First reproduce the preview height discrepancy with the gamepad hidden. Compare 
 
 ### 3. Profiles and visual consistency
 
-[A5, Build 28](docs/A5.md) brings visual consistency and navigation using existing profiles. It is implemented and waits for review and device checks. See [visual style](docs/visual-style.md). Plan the starting layouts and migration below as a separate follow-up so any changes to saved behavior can be tested in isolation.
+[A5, Build 28](docs/A5.md) brings visual consistency and navigation using existing profiles. It passed independent review after a fix for overlapping PC cards at large text sizes and awaits Fold7 checks. See [visual style](docs/visual-style.md). Plan the starting layouts and migration below as a separate follow-up so any changes to saved behavior can be tested in isolation.
 
 Offer Fullscreen, Handheld, Desktop and Custom starting layouts. Test migration from Classic and Xbox with edited bindings, saved positions and the selected default intact. Keep existing custom profiles usable. Verify an in-place upgrade before changing defaults.
 

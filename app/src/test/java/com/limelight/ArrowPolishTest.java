@@ -88,6 +88,23 @@ public class ArrowPolishTest {
             assertEquals(c[3],ArrowPcState.of(ArrowScreensTest.pc("a",(ComputerDetails.State)c[0],(PairingManager.PairState)c[1],(int)c[2])));
     }
 
+    @Test @Config(qualifiers="w832dp-h900dp-land-mdpi")
+    public void longPcNamesLeaveRoomForTheNextRowAtLargeText(){
+        RuntimeEnvironment.setFontScale(1.5f);
+        ActivityController<PcView> c=Robolectric.buildActivity(PcView.class).setup().visible();
+        PcView v=c.get();
+        add(v,ArrowScreensTest.pc("A very long desktop computer name",ON,PAIRED,1));
+        add(v,ArrowScreensTest.pc("B",ON,PAIRED,0));
+        add(v,ArrowScreensTest.pc("C",ON,PAIRED,0));
+        idle();
+        GridView list=grid(v);
+        assertEquals(2,list.getNumColumns());
+        View first=list.getChildAt(0),next=list.getChildAt(2);
+        assertTrue("first bottom "+first.getBottom()+", next top "+next.getTop(),
+                next.getTop()>=first.getBottom()+list.getVerticalSpacing());
+        c.close();
+    }
+
     @Test public void cardsDoWhatTheySay(){
         ActivityController<PcView> c=Robolectric.buildActivity(PcView.class).setup().visible();
         PcView v=c.get();

@@ -51,8 +51,34 @@ public class PcGridAdapter extends GenericGridAdapter<PcView.ComputerObject> {
         return itemList.remove(computer);
     }
 
+    private View measuringCard;
+    private int cardMinimum;
+
     @Override
-    public View getView(int i, View convertView, ViewGroup viewGroup) {
+    public View getView(int i, View convertView, ViewGroup parent) {
+        View card = bindCard(i, convertView, parent);
+        GridView grid = parent instanceof GridView ? (GridView) parent : null;
+        int columns = grid == null ? 1 : grid.getNumColumns();
+        // GridView advances by the last card's height, even if a sibling wraps.
+        // Measure only this row. Reuse one detached card and reset recycled heights on folds.
+        if (convertView == null) cardMinimum = card.getMinimumHeight();
+        int height = cardMinimum;
+        if (columns > 1 && grid.getColumnWidth() > 0) {
+            int start = i - i % columns;
+            int end = Math.min(start + columns, getCount());
+            for (int j = start; j < end; j++) {
+                if (j == i) continue;
+                measuringCard = bindCard(j, measuringCard, parent);
+                measuringCard.measure(View.MeasureSpec.makeMeasureSpec(grid.getColumnWidth(), View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+                height = Math.max(height, measuringCard.getMeasuredHeight());
+            }
+        }
+        card.setMinimumHeight(height);
+        return card;
+    }
+
+    private View bindCard(int i, View convertView, ViewGroup viewGroup) {
         View card = super.getView(i, convertView, viewGroup);
         // Large text and narrow windows need the full width for the name, so the action moves below.
         float density = context.getResources().getDisplayMetrics().density;
