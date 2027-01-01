@@ -2,7 +2,7 @@
 
 ## 1.1.0-rc1 release candidate
 
-Build 30 · **15 passed, 0 issues, 1 skipped, 1 pending** on the signed, minified Fold7 candidate. [Assignment](docs/RC1.md) · [Release notes](docs/release-1.1.0.md) · [Checklist](app/src/debug/assets/arrow-tests.json). Implementation base `c5be193b39d7efaa1932d813fe57a364df69a227`.
+Build 30 · **16 passed, 0 issues, 1 skipped, 0 pending** on the signed, minified Fold7 candidate. [Assignment](docs/RC1.md) · [Release notes](docs/release-1.1.0.md) · [Checklist](app/src/debug/assets/arrow-tests.json). Implementation base `c5be193b39d7efaa1932d813fe57a364df69a227`.
 
 ### Device results
 
@@ -13,7 +13,7 @@ Build 30 · **15 passed, 0 issues, 1 skipped, 1 pending** on the signed, minifie
 | 03 | The normal app | Both | Pass |
 | 04 | Local network only | Unfolded | Pass |
 | 05 | Move the picture and click | Unfolded | Pass |
-| 06 | Fold with your picture | Both | Pending |
+| 06 | Fold with your picture | Both | Pass |
 | 07 | Keyboard and back | Both | Pass |
 | 08 | Small window | Unfolded | Pass |
 | 09 | Everything at once | Unfolded | Pass |
@@ -26,7 +26,7 @@ Build 30 · **15 passed, 0 issues, 1 skipped, 1 pending** on the signed, minifie
 | 16 | Controller with a cable | Unfolded | Pass |
 | 17 | Controller over Bluetooth | Unfolded | Pass |
 
-Check 06 is the only pending core check. The earlier A3 result is tracked separately. Fresh pairing and both controller connection types passed. The controller model was not recorded.
+All 13 core checks passed. The tester confirmed check 06 after the initial report. Clicks landed correctly and the placed picture returned on unfolding. Fresh pairing and both controller connection types passed. The controller model was not recorded.
 
 ### Blocker found and repaired
 
