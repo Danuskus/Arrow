@@ -2,7 +2,31 @@
 
 ## 1.1.0-rc1 release candidate
 
-Build 30 · **Signed private candidate awaiting Fold7 results.** [Assignment](docs/RC1.md) · [Release notes](docs/release-1.1.0.md) · [Checklist](app/src/debug/assets/arrow-tests.json). Implementation base `c5be193b39d7efaa1932d813fe57a364df69a227`.
+Build 30 · **15 passed, 0 issues, 1 skipped, 1 pending** on the signed, minified Fold7 candidate. [Assignment](docs/RC1.md) · [Release notes](docs/release-1.1.0.md) · [Checklist](app/src/debug/assets/arrow-tests.json). Implementation base `c5be193b39d7efaa1932d813fe57a364df69a227`.
+
+### Device results
+
+| # | Check | Screen | Result |
+| --- | --- | --- | --- |
+| 01 | Is the text sharp? | Unfolded | Skip |
+| 02 | Update in place | Both | Pass |
+| 03 | The normal app | Both | Pass |
+| 04 | Local network only | Unfolded | Pass |
+| 05 | Move the picture and click | Unfolded | Pass |
+| 06 | Fold with your picture | Both | Pending |
+| 07 | Keyboard and back | Both | Pass |
+| 08 | Small window | Unfolded | Pass |
+| 09 | Everything at once | Unfolded | Pass |
+| 10 | Your own button and color | Both | Pass |
+| 11 | Interrupted while holding | Unfolded | Pass |
+| 12 | Disconnect, reconnect, monitors | Unfolded | Pass |
+| 13 | Restore your setup | N/A | Pass |
+| 14 | Copy, change, copy again | N/A | Pass |
+| 15 | Pair from scratch | N/A | Pass |
+| 16 | Controller with a cable | Unfolded | Pass |
+| 17 | Controller over Bluetooth | Unfolded | Pass |
+
+Check 06 is the only pending core check. The earlier A3 result is tracked separately. Fresh pairing and both controller connection types passed. The controller model was not recorded.
 
 ### Blocker found and repaired
 
@@ -55,7 +79,7 @@ Reviewed `f7fc78e837a6ff528636513c7618051b06e71a3a`. The only change under app/s
 - Verified the wrapper and distribution checksums, both pinned native source trees and the OpenSSL and Opus input checksums. The 82 inventory lines represent 80 distinct dependencies. Two identical entries repeat for AndroidX Core and Lifecycle ViewModel. All 80 coordinates and hashes match the resolved release graph.
 - The keyboard bridge and portable form passed, including one-tap copy, edit and recopy in Chromium.
 - Lint returned 0 errors and 385 warnings. The signed minified ARM64 APK matches the published 1.0.0 certificate, permissions and bundled notices. It is non-debuggable, passes APK and ELF 16 KB alignment and excludes the tester checklist and readout. The native library differs only in its 20-byte build ID.
-- Signed RC1 SHA-256 `d0259fc067aa36a5c50025e35c9a233be7b4bca4319130fb8a1d2a43a65d277b`. Installation, first launch and live picture-in-picture remain device checks.
+- Signed RC1 SHA-256 `d0259fc067aa36a5c50025e35c9a233be7b4bca4319130fb8a1d2a43a65d277b`. Installation, first launch and live picture-in-picture passed on the device.
 
 ### Original implementation checks
 
@@ -73,11 +97,10 @@ SDK 36, Build Tools 35.0.0, NDK 27.0.12077973. The implementation run substitute
 
 The one failure in both is again `ControllerLightTest.burstKeepsOnlyLatestColorAndCloseCancelsPendingWork`, which passes on Android 15 in the independent runs. The shrunk app itself was inspected, not run.
 
-### Still open
+### Remaining limits
 
-- Everything on the device, including the shrunk app's first run, the small window and the update with the real signature.
-- Whether desktop text is sharper. Optional check 01 collects readings before the update.
-- Wired and Bluetooth controllers, separately. The wired start-up difference for Microsoft 0b12 in the [upstream review](docs/upstream-1.1.md) is part of that.
+- Optional check 01 was skipped. The visual difference between physical and virtual displays remains unmeasured. Keep the existing resolution defaults.
+- Wired and Bluetooth checks passed for the tested setup. Compatibility with individual product IDs in the [upstream review](docs/upstream-1.1.md) remains unconfirmed.
 - Older Classic layouts may overlap until they are edited or reset. New words are in English only.
 
 ## 1.1.0-a6 starting layouts
