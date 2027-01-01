@@ -2,7 +2,7 @@
 
 ## 1.1.0-rc1 release candidate
 
-Build 30 · **Waiting for independent review, signing and the Fold7.** No device result has been reported yet. [Assignment](docs/RC1.md) · [Release notes](docs/release-1.1.0.md) · [Checklist](app/src/debug/assets/arrow-tests.json). Implementation base `c5be193b39d7efaa1932d813fe57a364df69a227`.
+Build 30 · **Signed private candidate awaiting Fold7 results.** [Assignment](docs/RC1.md) · [Release notes](docs/release-1.1.0.md) · [Checklist](app/src/debug/assets/arrow-tests.json). Implementation base `c5be193b39d7efaa1932d813fe57a364df69a227`.
 
 ### Blocker found and repaired
 
@@ -18,7 +18,8 @@ No other blocker was demonstrated.
 
 | Area | Evidence |
 | --- | --- |
-| Pairing, certificates, PC list, local network mode, stream profiles, main settings | Their source is identical to 1.0.0 |
+| Pairing and local networking | PairingManager, AndroidCryptoProvider, ComputerDatabaseManager, LocalNetwork, NvHTTP and PreferenceConfiguration match the 1.0.0 sources |
+| PC list and settings | PcView, StreamSettings, ArrowSettingsView and ProfilesAdapter changed. The A5 Fold7 results cover navigation, connection state, settings and profile selection |
 | Control profiles, both front layouts, cover, toolbar, shortcuts | 1.0.0 itself saved three profiles with moved controls, custom buttons, edited covers, a damaged entry and one from before panels were saved. A second set came from before profiles existed. Both versions opened them on both screens, in landscape and upright. Every front control has the same place, size and visibility. The cover layouts read back the same |
 | Picture after the update | The same place, except one pixel row or column from A1's rounding fix |
 | Saved values after opening and switching | None changed |
@@ -46,9 +47,19 @@ Compared Moonlight's December changes with Arrow's source. All of these behave a
 
 Recommended as one tested change right after 1.1.0, the first four rows first.
 
-### Checks
+### Independent RC1 verification
 
-SDK 36, Build Tools 35.0.0, NDK 27.0.12077973. The Android 15 test runtime can't be downloaded here, so the suites ran in a separate copy with Android 13 in its place and a fresh worker every 22 classes. The committed Android 13 and 15 settings still need a run.
+Reviewed `f7fc78e837a6ff528636513c7618051b06e71a3a`. The only change under app/src/main since the reviewed A6 source is the picture-in-picture aspect ratio guard. The checklist now reminds testers to note and restore Picture-in-Picture, include both optional readings and verify the stretched picture before pressing Home.
+
+- 357/357 debug and 347/347 release checks passed with the committed Android 13 and 15 configurations. No skips. Both suites include the stretched-picture regression and controller-light check.
+- Verified the wrapper and distribution checksums, both pinned native source trees and the OpenSSL and Opus input checksums. The 82 inventory lines represent 80 distinct dependencies. Two identical entries repeat for AndroidX Core and Lifecycle ViewModel. All 80 coordinates and hashes match the resolved release graph.
+- The keyboard bridge and portable form passed, including one-tap copy, edit and recopy in Chromium.
+- Lint returned 0 errors and 385 warnings. The signed minified ARM64 APK matches the published 1.0.0 certificate, permissions and bundled notices. It is non-debuggable, passes APK and ELF 16 KB alignment and excludes the tester checklist and readout. The native library differs only in its 20-byte build ID.
+- Signed RC1 SHA-256 `d0259fc067aa36a5c50025e35c9a233be7b4bca4319130fb8a1d2a43a65d277b`. Installation, first launch and live picture-in-picture remain device checks.
+
+### Original implementation checks
+
+SDK 36, Build Tools 35.0.0, NDK 27.0.12077973. The implementation run substituted Android 13 for Android 15 in a separate copy with a fresh worker every 22 classes.
 
 | Check | Result |
 | --- | --- |

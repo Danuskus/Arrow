@@ -64,7 +64,7 @@ All six release candidate checks passed, including an in-place update, fresh pai
 
 ## 1.1.0 — Controls and interface overhaul (release candidate preparation)
 
-Build on Arrow 1.0.0 (build 23). Keep the streaming engine, protocol, local mode and existing pairings intact. A1 through A6 are complete. [RC1, Build 30](docs/RC1.md) verifies the minified app and the upgrade path. It is prepared and waits for review, signing and [its device checks](VALIDATION.md). See the [draft release notes](docs/release-1.1.0.md). Keep the remaining desktop clarity question separate from picture placement.
+Build on Arrow 1.0.0 (build 23). Keep the streaming engine, protocol, local mode and existing pairings intact. A1 through A6 are complete. [RC1, Build 30](docs/RC1.md) verifies the minified app and the upgrade path. The signed private candidate passed independent checks and awaits [Fold7 results](VALIDATION.md). See the [draft release notes](docs/release-1.1.0.md). Keep the remaining desktop clarity question separate from picture placement.
 
 ### 1. Virtual desktop resolution — high priority
 
