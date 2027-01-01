@@ -1,8 +1,16 @@
 # Arrow verification
 
+## 1.1.0 stable · Build 31
+
+The signed ARM64 build uses the same release source, resources and dependencies as the tested RC1. The merged manifest changed only in version name and code. The native library differs only in the 20-byte build ID. The compiled app includes its new version string.
+
+- Verified the update certificate, package ID, permissions, ARM64 ABI, non-debuggable release configuration, APK and ELF 16 KB alignment and exclusion of tester features.
+- Lint reported 0 errors and 385 warnings. All three debug checklist tests and the Chromium form checks passed. The full suite and device results below belong to RC1. Build 31 has not had a separate device run.
+- Signed APK SHA-256 `56fc673e1fdd9e6f5b5df35645242519ab83cf06ef102653fe2db6ab2cd5e7b4`.
+
 ## 1.1.0-rc1 release candidate
 
-Build 30 · **16 passed, 0 issues, 1 skipped, 0 pending** on the signed, minified Fold7 candidate. [Assignment](docs/RC1.md) · [Release notes](docs/release-1.1.0.md) · [Checklist](app/src/debug/assets/arrow-tests.json). Implementation base `c5be193b39d7efaa1932d813fe57a364df69a227`.
+Build 30 · **16 passed, 0 issues, 1 skipped, 0 pending** on the signed, minified Fold7 candidate. [Assignment](docs/RC1.md) · [Release notes](docs/release-1.1.0.md) · [RC1 checklist](https://github.com/Danuskus/Arrow/blob/1c477934b7dd150aa7567661187b9604ee315d5c/app/src/debug/assets/arrow-tests.json). Implementation base `c5be193b39d7efaa1932d813fe57a364df69a227`.
 
 ### Device results
 

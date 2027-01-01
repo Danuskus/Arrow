@@ -2,7 +2,7 @@
 
 Stream a PC to your phone over your home network. Put the desktop above a touch gamepad, reach a keyboard shortcut with your thumb, or use a supported foldable’s cover screen as a second set of buttons.
 
-**[Download Arrow 1.0.0 for Android (ARM64)](https://github.com/Danuskus/Arrow/releases/download/v1.0.0/Arrow-1.0.0-arm64.apk)** · [User guide](ARROW.md) · [Build from source](BUILDING.md) · [Test results](VALIDATION.md) · [Roadmap](ROADMAP.md)
+**[Download Arrow for Android (ARM64)](https://github.com/Danuskus/Arrow/releases/latest) · [What’s new in 1.1.0](docs/release-1.1.0.md)** · [User guide](ARROW.md) · [Build from source](BUILDING.md) · [Test results](VALIDATION.md) · [Roadmap](ROADMAP.md)
 
 ![Arrow's in-stream menu with gamepad, cover controls, pinned actions and three ways to leave the menu](docs/images/handheld-menu.png)
 

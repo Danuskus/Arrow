@@ -62,9 +62,9 @@ Test device-wide local mode, PC discovery, user-directed diagnostics and the upd
 
 All six release candidate checks passed, including an in-place update, fresh pairing, a game and reconnecting after an interruption. The public build keeps the same controls and streaming code. Use [GitHub Issues](https://github.com/Danuskus/Arrow/issues) for reproducible bugs and feature requests.
 
-## 1.1.0 — Controls and interface overhaul (release candidate preparation)
+## 1.1.0 — Controls and interface overhaul
 
-Build on Arrow 1.0.0 (build 23). Keep the streaming engine, protocol, local mode and existing pairings intact. A1 through A6 are complete. [RC1, Build 30](docs/RC1.md) verifies the minified app and the upgrade path. The signed candidate passed all 13 core checks, including folding with a placed picture, plus fresh pairing and both controller checks. The optional desktop clarity comparison was skipped. See [Fold7 results](VALIDATION.md) and the [release notes](docs/release-1.1.0.md). Keep the remaining desktop clarity question separate from picture placement.
+Build on Arrow 1.0.0 (build 23). Keep the streaming engine, protocol, local mode and existing pairings intact. A1 through A6 and the RC1 core checks are complete. Build 31 carries the reviewed RC1 app code into 1.1.0. [RC1, Build 30](docs/RC1.md) verifies the minified app and the upgrade path. The signed candidate passed all 13 core checks, including folding with a placed picture, plus fresh pairing and both controller checks. The optional desktop clarity comparison was skipped. See [Fold7 results](VALIDATION.md) and the [release notes](docs/release-1.1.0.md). Keep the remaining desktop clarity question separate from picture placement.
 
 ### 1. Virtual desktop resolution — high priority
 

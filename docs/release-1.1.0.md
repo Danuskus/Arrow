@@ -1,6 +1,6 @@
 # Arrow 1.1.0 release notes
 
-Draft for the release after RC1. Compared with 1.0.0. Install over your existing copy to keep your pairing and layouts.
+Install the ARM64 APK over your existing copy to keep pairings and layouts. If Android asks you to uninstall, stop. Uninstalling erases your saved setup.
 
 ## New
 
@@ -17,6 +17,7 @@ Draft for the release after RC1. Compared with 1.0.0. Install over your existing
 - A finger on a button no longer interrupts a drag on the video. A drag that Android cancels lets go of the mouse button.
 - Clicks land correctly while the picture is zoomed or beside a camera.
 - **Reset** for Classic overlay gives button places that don't overlap on a Fold.
+- A stretched picture now stays within Android’s allowed picture-in-picture proportions when you leave the stream for the Home screen.
 - Another app can no longer use Arrow's cover art to ask for files outside the artwork folder.
 
 ## Good to know
@@ -25,4 +26,4 @@ Draft for the release after RC1. Compared with 1.0.0. Install over your existing
 - A Desktop profile changes the controls on your phone. It doesn't change the display on your PC or how sharp it is.
 - Some desktop text looked soft in 1.0.0. The size faults above are fixed. Whether that text is sharper now has not been confirmed.
 - New words are in English only.
-- Tested on a Galaxy Z Fold7 with Apollo. Other phones, hosts and controllers may behave differently.
+- RC1 passed all 13 core checks on a Galaxy Z Fold7 with Apollo, plus fresh pairing and wired and Bluetooth controller checks. Other phones, hosts and controllers may behave differently.
